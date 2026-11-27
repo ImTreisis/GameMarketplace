@@ -50,3 +50,7 @@ Checkout will load the signed-in user's cart, recalculate totals from current da
 `GET /api/products` and `GET /api/search` use `ProductCatalogController` for request validation and `ProductCatalogService` for the shared query. PostgreSQL applies category, platform, region, price, and stock filters before sorting and pagination; React only renders the returned page. Prices are matched against active offers that still have an unassigned digital key, and the response shows the lowest matching offer.
 
 Search combines case-insensitive substring matching, PostgreSQL `pg_trgm` similarity matching for misspellings, and product-name initials for acronyms such as `GTA`. A GIN trigram index on `lower(products.name)` supports the name lookup. `GET /api/catalog-filters` provides the available category, platform, and region values for the store form. The browser places search and filter values in the URL so a result page can be refreshed or shared.
+
+## Product detail and seller offers
+
+Product cards link to `/products/{slug}`. `ProductDetailController` returns product information from `GET /api/products/{slug}` and seller listings from `GET /api/products/{slug}/offers`. The offer query excludes inactive offers, inactive sellers, and offers whose digital keys have all been assigned. The API sorts the remaining offers by price so the page can select the lowest price by default. Selecting another radio option updates the visible selected-offer summary in React; later milestones connect that selection to the cart.

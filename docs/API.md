@@ -7,8 +7,8 @@ The API will return JSON. Read operations use `GET`; actions that create or upda
 | `GET /api/health` | Confirm Laravel responds and can open its PostgreSQL connection | Public |
 | `GET /api/homepage` | Return announcement, navigation data, and enabled homepage sections populated by backend queries | Public |
 | `GET /api/products` | Return active, in-stock products with server-side filters, sorting, and pagination | Public |
-| `GET /api/products/{product}` | Return product details | Public |
-| `GET /api/products/{product}/offers` | Return available seller offers for a product | Public |
+| `GET /api/products/{slug}` | Return details for an active product by its URL slug | Public |
+| `GET /api/products/{slug}/offers` | Return active seller offers with available digital keys, sorted by price | Public |
 | `GET /api/search?q={term}` | Search product names with partial, acronym, and typo-tolerant matching | Public |
 | `GET /api/catalog-filters` | Return category, platform, and region options for the store filters | Public |
 | `GET /api/categories` | List product categories | Public |
@@ -34,6 +34,8 @@ The first endpoint returns a small JSON object such as `{"status":"ok","applicat
 `GET /api/products` accepts `category`, `platform`, `region`, `min_price`, `max_price`, `sort`, `page`, and `per_page`. For example, `/api/products?category=games&platform=pc&region=GB&min_price=10&max_price=50&sort=price_asc&page=1&per_page=12` combines all filters before sorting and pagination. `sort` accepts `popular`, `newest`, `price_asc`, or `price_desc`; page size is capped at 48. The JSON response contains `data` and `meta` with current page, last page, page size, and total matches.
 
 `GET /api/search?q=Phantm%20Circut` uses the same filters, sorting, and pagination. PostgreSQL performs case-insensitive substring matching and `pg_trgm` similarity matching; a trigram index supports the name search. One-word acronyms such as `GTA` are compared with product-name initials. Search validation requires a non-empty query of at most 100 characters.
+
+`GET /api/products/{slug}` returns the active product's description, artwork, rating, release date, pre-order flag, category, and platforms. `GET /api/products/{slug}/offers` returns only active offers from active sellers with at least one unassigned digital key. Offers include seller, region, current/original price, discount percentage, and key count; the lowest price is first. Missing or inactive products return `404`.
 
 - Laravel will return `200` for successful reads, `201` for newly created resources, `204` for successful deletes with no response body, `401` for unauthenticated requests, `404` for missing resources, and `422` for validation errors where appropriate.
 - Product listing filters and sorting are query parameters sent to Laravel. PostgreSQL performs filtering and ordering before pagination; React does not filter only the current page.

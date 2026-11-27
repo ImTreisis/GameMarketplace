@@ -19,18 +19,20 @@ function ProductCard({ product }: ProductCardProps) {
   return (
     <article className="product-card">
       <div className="product-artwork">
-        {product.image_url ? (
-          <img src={product.image_url} alt={`${product.name} cover`} loading="lazy" />
-        ) : (
-          <div className="cover-fallback" aria-label={`${product.name} cover placeholder`}>{product.name}</div>
-        )}
+        <a aria-label={`View ${product.name}`} className="product-artwork-link" href={`/products/${encodeURIComponent(product.slug)}`}>
+          {product.image_url ? (
+            <img src={product.image_url} alt={`${product.name} cover`} loading="lazy" />
+          ) : (
+            <div className="cover-fallback" aria-label={`${product.name} cover placeholder`}>{product.name}</div>
+          )}
+        </a>
         <span className="platform-badge">{product.platforms[0]?.name ?? product.category.name}</span>
         {product.offer.discount_percent > 0 && (
           <span className="discount-badge">-{product.offer.discount_percent}%</span>
         )}
       </div>
       <div className="product-info">
-        <h3>{product.name}</h3>
+        <h3><a href={`/products/${encodeURIComponent(product.slug)}`}>{product.name}</a></h3>
         <div className="product-platforms" aria-label="Available platforms">
           {product.platforms.length > 0
             ? product.platforms.slice(0, 3).map((platform) => <span key={platform.slug}>{platform.name}</span>)

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import HeroCarousel from './components/HeroCarousel'
 import ProductSection from './components/ProductSection'
+import ProductPage from './components/ProductPage'
 import SiteFooter from './components/SiteFooter'
 import SiteHeader from './components/SiteHeader'
 import StorePage from './components/StorePage'
@@ -83,6 +84,10 @@ function HomePage() {
 }
 
 function App() {
+  const productMatch = window.location.pathname.match(/^\/products\/([^/]+)\/?$/)
+
+  if (productMatch) return <ProductPage key={productMatch[1]} slug={decodeURIComponent(productMatch[1])} />
+
   return window.location.pathname === '/store' ? <StorePage /> : <HomePage />
 }
 

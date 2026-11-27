@@ -179,3 +179,39 @@ Implement the searchable catalogue API and store page, with backend filtering, s
 ### Next milestone
 
 Build product detail pages and display all available seller offers for each product.
+
+## Milestone 5 — Product details and seller offers
+
+### Files and responsibilities
+
+- `backend/app/Http/Controllers/Api/ProductDetailController.php` returns active product details and filters its seller listings to offers that can currently be fulfilled.
+- `backend/routes/api.php` adds slug-based routes for product details and offers.
+- `frontend/src/services/products.ts` loads the product and its offer list. `frontend/src/types/product.ts` defines those response shapes.
+- `frontend/src/components/ProductPage.tsx` presents the description, platforms, rating, release details, available offers, and selected-offer summary.
+- `frontend/src/components/ProductCard.tsx` links the cover art and product name to the detail page. The product page shares the global header and footer.
+- `backend/tests/Feature/ProductDetailApiTest.php` verifies detail fields, offer availability, price order, and not-found behavior.
+
+### How product details and offers travel
+
+1. A visitor selects a product card, which opens `/products/{slug}`.
+2. React requests `/api/products/{slug}` for the product record and `/api/products/{slug}/offers` for current listings.
+3. Laravel looks up the active product by slug and uses its offers relationship to find active offers from active sellers with unassigned digital keys.
+4. PostgreSQL returns the listings in price order with the seller, region, discount, and stock count.
+5. React selects the lowest-priced offer by default. Choosing another radio option updates the selected offer summary without changing any price or stock data in the backend.
+
+### What to be able to explain
+
+- A **slug** is a readable URL identifier such as `starfall-expedition`; it lets a link identify a product without exposing a database query.
+- A product can have many seller offers. Each offer points to one seller and one region and has its own price and digital-key inventory.
+- An active product can still have no purchasable offers. The API returns an empty offer list when stock is exhausted instead of implying that the item is available.
+- `whereHas` lets Laravel ask PostgreSQL for offers that meet related seller and key conditions; eager loading then retrieves seller and region labels for the response.
+- A radio input is appropriate when the customer must choose one seller listing. React state tracks the chosen offer ID, and the page summary reads the matching offer from API data.
+
+### Verification
+
+- Product API tests confirm details, platform/category data, active and in-stock offer filtering, seller price ordering, discount calculations, and `404` behavior.
+- `php artisan test`, `npm run build`, and Laravel Pint passed.
+
+### Next milestone
+
+Implement registration, login, logout, and protected account routes using Laravel authentication.
