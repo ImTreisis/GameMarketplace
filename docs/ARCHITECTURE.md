@@ -1,0 +1,46 @@
+# Architecture
+
+## Application shape
+
+The repository will contain two applications:
+
+- `frontend/` is a React single-page application written in TypeScript and built/served by Vite.
+- `backend/` is a Laravel application that owns marketplace rules, authentication, validation, and the JSON REST API.
+- PostgreSQL stores users, catalog data, seller offers, carts, orders, digital keys, and homepage configuration.
+
+In local development, Vite serves the frontend and Laravel serves the API. The frontend calls Laravel over HTTP. In production, both can be hosted under the same top-level domain so Sanctum can use secure session cookies for the first-party SPA.
+
+## Request flow
+
+1. A React page or component calls a small frontend API module with a URL and query parameters.
+2. The browser sends an HTTP request to a Laravel API route. JSON requests include an `Accept: application/json` header. Cookie-authenticated requests include the session cookie and CSRF token.
+3. Laravel middleware handles cross-origin/stateful session rules and authentication where required.
+4. A route selects a controller action. The controller validates input and coordinates the appropriate model query or service operation.
+5. Eloquent models read or write PostgreSQL rows. Database constraints and transactions protect important relationships and checkout operations.
+6. Laravel returns a JSON resource with an appropriate status code. React handles loading, success, empty, and error states and passes the returned data to reusable components.
+
+## Responsibilities
+
+- **Routes** map an HTTP method and path to an action and middleware.
+- **Controllers** translate an HTTP request into application work and an HTTP response.
+- **Models** represent database records and define relationships and query behavior.
+- **Migrations** version the database structure so it can be created and changed consistently.
+- **Seeders/factories** create repeatable temporary development data.
+- **Services** hold multi-step domain operations when keeping them in a controller would obscure the flow (checkout is the clearest example).
+- **React components** display data and report user actions through props and callbacks. They do not decide backend-owned catalog facts.
+
+## Dynamic homepage
+
+`GET /api/homepage` will return an ordered list of enabled sections and their items. Laravel will assemble each section using its configured type and a backend query: active banners for the hero, popular products for best sellers, discounted offers for deals, and category membership for gift cards or subscriptions. A shared product-card component can display products from several sections. The section type selects a presentation component; the backend remains responsible for section order and content.
+
+## Authentication and protected actions
+
+The React app and Laravel API will use Sanctum's first-party SPA mode. Laravel issues an HTTP-only session cookie and CSRF cookie; the browser sends credentials on same-site requests. Laravel middleware protects cart, checkout, account, and order routes. Passwords are stored using Laravel's password hashing facilities. No payment details are collected; checkout is simulated.
+
+## Checkout consistency
+
+Checkout will load the signed-in user's cart, recalculate totals from current database offer prices, and reserve available keys while creating order records inside a database transaction. A key is marked sold in the same transaction as its order item. If any step fails, the transaction rolls back so a key cannot be delivered twice or attached to a partial order.
+
+## Search
+
+The backend will perform partial matching and may use PostgreSQL's `pg_trgm` extension for typo-tolerant similarity matching. Search remains a backend query so it covers the full catalog and combines cleanly with pagination. The extension and search thresholds will be introduced and explained when implementing search in Milestone 4.
