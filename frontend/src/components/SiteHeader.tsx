@@ -22,7 +22,7 @@ function SiteHeader({ announcement, platforms, categories }: SiteHeaderProps) {
           <p className="brand-tagline">DIGITAL GAMES. GREAT VALUE.</p>
           <SearchBar />
           <div className="header-shortcuts" aria-label="Account and shopping tools">
-            <span className="shortcut"><span aria-hidden="true">♙</span><small>Account</small></span>
+            <a className="shortcut" href="/account"><span aria-hidden="true">♙</span><small>Account</small></a>
             <span className="shortcut"><span aria-hidden="true">♡</span><small>Wishlist</small></span>
             <span className="shortcut"><span aria-hidden="true">▣</span><small>Basket</small></span>
           </div>

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\HomepageController;
 use App\Http\Controllers\Api\ProductCatalogController;
 use App\Http\Controllers\Api\ProductDetailController;
@@ -12,6 +13,16 @@ Route::get('/search', [ProductCatalogController::class, 'search']);
 Route::get('/catalog-filters', [ProductCatalogController::class, 'filters']);
 Route::get('/products/{slug}/offers', [ProductDetailController::class, 'offers']);
 Route::get('/products/{slug}', [ProductDetailController::class, 'show']);
+
+Route::middleware('throttle:6,1')->group(function (): void {
+    Route::post('/register', [AuthController::class, 'register']);
+    Route::post('/login', [AuthController::class, 'login']);
+});
+
+Route::middleware('auth:sanctum')->group(function (): void {
+    Route::get('/user', [AuthController::class, 'user']);
+    Route::post('/logout', [AuthController::class, 'logout']);
+});
 
 Route::get('/health', function () {
     DB::connection()->getPdo();

@@ -39,7 +39,7 @@ The first end-to-end request is `GET /api/health`. React fetches it, Vite proxie
 
 ## Authentication and protected actions
 
-The React app and Laravel API will use Sanctum's first-party SPA mode. Laravel issues an HTTP-only session cookie and CSRF cookie; the browser sends credentials on same-site requests. Laravel middleware protects cart, checkout, account, and order routes. Passwords are stored using Laravel's password hashing facilities. No payment details are collected; checkout is simulated.
+The React app and Laravel API use Sanctum's first-party SPA mode. Laravel issues an HTTP-only session cookie and CSRF cookie; Vite proxies both `/api` and `/sanctum` to Laravel, and React sends credentials with auth requests. Laravel middleware protects the account endpoint and future cart, checkout, and order routes. Registration validates and normalizes email addresses, hashes passwords, and starts a session; login regenerates the session ID, while logout invalidates the session and rotates its CSRF token. Passwords and session identifiers are never stored in browser local storage or returned by the API. No payment details are collected; checkout is simulated.
 
 ## Checkout consistency
 

@@ -6,6 +6,8 @@ import SiteFooter from './components/SiteFooter'
 import SiteHeader from './components/SiteHeader'
 import StorePage from './components/StorePage'
 import { fetchHomepage } from './services/homepage'
+import AccountPage from './components/AccountPage'
+import AuthPage from './components/AuthPage'
 import type { HomepageData, HomepageBanner, MarketplaceProduct } from './types/homepage'
 
 function HomePage() {
@@ -84,6 +86,9 @@ function HomePage() {
 }
 
 function App() {
+  if (window.location.pathname === '/login') return <AuthPage mode="login" />
+  if (window.location.pathname === '/register') return <AuthPage mode="register" />
+  if (window.location.pathname === '/account') return <AccountPage />
   const productMatch = window.location.pathname.match(/^\/products\/([^/]+)\/?$/)
 
   if (productMatch) return <ProductPage key={productMatch[1]} slug={decodeURIComponent(productMatch[1])} />

@@ -212,6 +212,37 @@ Build product detail pages and display all available seller offers for each prod
 - Product API tests confirm details, platform/category data, active and in-stock offer filtering, seller price ordering, discount calculations, and `404` behavior.
 - `php artisan test`, `npm run build`, and Laravel Pint passed.
 
+## Milestone 6 — Authentication and protected account
+
+### Files and responsibilities
+
+- `backend/app/Http/Controllers/Api/AuthController.php` validates registration and login, starts and ends Laravel sessions, and returns only safe user fields.
+- `backend/bootstrap/app.php` enables Sanctum's stateful API middleware. `backend/config/sanctum.php` and `.env.example` include the local Vite host so local SPA requests use Laravel sessions.
+- `backend/routes/api.php` adds rate-limited registration/login and authenticated `/api/user` and logout endpoints.
+- `frontend/src/services/auth.ts` obtains the CSRF cookie and sends credentialed requests without storing auth tokens in local storage.
+- `frontend/src/components/AuthPage.tsx` provides sign-in and registration forms. `AccountPage.tsx` displays the signed-in user and provides sign-out; `App.tsx` routes these paths.
+- `backend/tests/Feature/AuthenticationApiTest.php` covers validation, password hashing, session login, protected access, and logout.
+
+### How the browser session works
+
+1. The browser requests `/sanctum/csrf-cookie` through the Vite proxy. Laravel sets a CSRF cookie.
+2. React reads the XSRF cookie and sends its decoded value as `X-XSRF-TOKEN`, along with cookies, when registering, signing in, or signing out.
+3. Laravel validates the request and credentials. On successful sign-in it regenerates the session ID and returns only the account's public fields.
+4. The browser automatically sends the session cookie on later requests. The API checks it with `auth:sanctum`; `/api/user` returns `401` to signed-out visitors.
+
+### What to be able to explain
+
+- A password hash is one-way; Laravel checks an entered password against the stored hash without returning the hash to the browser.
+- A session cookie refers to server-managed login state. Regenerating the session ID on sign-in and invalidating it on logout reduces session fixation risk.
+- CSRF protection uses a token tied to the browser session. The frontend sends the XSRF token on state-changing requests.
+- A React route can hide or redirect account content for signed-out users, but Laravel's `auth:sanctum` middleware is the actual security boundary.
+- Sanctum SPA authentication uses same-site session cookies for this first-party frontend; it does not require a long-lived personal access token in browser storage.
+
+### Verification
+
+- `php artisan test`: 16 tests passed with 87 assertions, including registration, email uniqueness, password confirmation and hashing, login success and failure, protected account reads, and logout.
+- `npm run build` and `vendor/bin/pint --test` passed.
+
 ### Next milestone
 
-Implement registration, login, logout, and protected account routes using Laravel authentication.
+Connect the selected seller offer to a persistent cart for the signed-in user.
