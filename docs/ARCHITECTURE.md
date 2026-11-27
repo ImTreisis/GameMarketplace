@@ -35,7 +35,7 @@ The first end-to-end request is `GET /api/health`. React fetches it, Vite proxie
 
 ## Dynamic homepage
 
-`GET /api/homepage` will return an ordered list of enabled sections and their items. Laravel will assemble each section using its configured type and a backend query: active banners for the hero, popular products for best sellers, discounted offers for deals, and category membership for gift cards or subscriptions. A shared product-card component can display products from several sections. The section type selects a presentation component; the backend remains responsible for section order and content.
+`GET /api/homepage` returns ordered enabled sections and their items. `HomepageController` delegates to `HomepageService`, which uses the section type to query active banners, popular products, discounted offers, category products, pre-orders, or curated products. Eloquent eager-loads categories, platforms, sellers, regions, and available-key counts to avoid fetching each relationship separately for every card. The service selects the offer and calculates its discount before returning JSON. React maps section types to the hero carousel or reusable product-section component; the backend remains responsible for section order and content.
 
 ## Authentication and protected actions
 

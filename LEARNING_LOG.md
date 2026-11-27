@@ -99,3 +99,44 @@ The database contains 3 categories, 4 platforms, 4 regions, 3 sellers, 9 placeho
 ### Next milestone
 
 Build the original dark marketplace layout, reusable product cards, and modular homepage sections, then render the section and product content from the API/database.
+
+## Milestone 3 — Dynamic marketplace homepage
+
+### Files and responsibilities
+
+- `backend/app/Http/Controllers/Api/HomepageController.php` accepts the homepage request and returns JSON. `backend/app/Services/HomepageService.php` owns the section queries and converts database models into a response shape for React.
+- `backend/routes/api.php` registers `GET /api/homepage` under the `/api` prefix.
+- `frontend/src/services/homepage.ts` makes the request and reports HTTP errors. `frontend/src/types/homepage.ts` describes the JSON fields TypeScript expects.
+- `frontend/src/App.tsx` handles loading, error, retry, and success states, then renders sections in the order returned by Laravel.
+- `frontend/src/components/` contains the announcement/header, database-driven navigation, hero carousel, reusable product card, product section, and footer.
+- `frontend/src/style.css` provides the dark purple marketplace design, product grids, responsive breakpoints, loading/error views, and keyboard focus styles.
+
+### How homepage data travels
+
+1. React calls `GET /api/homepage` after the page mounts.
+2. Laravel routes the request to `HomepageController`, which calls `HomepageService`.
+3. The service reads enabled section rows in `sort_order`, then runs the query selected by each section's stored `type`.
+4. Eloquent loads the related category, platforms, active seller offers, sellers, regions, and available-key counts. The service chooses the display offer and calculates its discount.
+5. Laravel serializes one JSON response containing the announcement, navigation, and section items. React maps each section type to a reusable visual component.
+
+### What to be able to explain
+
+- A **controller** connects the HTTP route to application work. A **service** keeps the multiple homepage queries out of the controller.
+- **Eager loading** fetches relationships in batches. It avoids a new database query for every product card when the UI needs its category, platform, seller, and region.
+- The backend decides which products are best sellers, deals, gift cards, memberships, or pre-orders. The frontend only renders the JSON it receives.
+- Product-card props provide one reusable component with the current product and chosen offer. The same card can render in every product section.
+- `useEffect` starts the request after React renders; `useState` changes the page from loading to error or success. The retry button requests the API again.
+- The hero carousel's arrows update local component state to select another banner from the backend-provided banner list.
+
+### Verification
+
+- Homepage feature test verifies database-sourced announcement, navigation, banners, products, seller offer, discount, and key availability.
+- `php artisan test`: 5 tests passed with 24 assertions.
+- `npm run build`: TypeScript check and Vite production build passed.
+- Laravel Pint passed its style check.
+- Opened the Vite page in a browser and confirmed the API populated the homepage; checked desktop and mobile layouts. Temporary preview servers were stopped after the check.
+- Search, store filters, product-page links, and cart/purchase actions are staged for their later milestones; their visible controls remain disabled until those backend features are implemented.
+
+### Next milestone
+
+Implement the searchable catalogue API and store page, with backend filtering, sorting, pagination, and typo-tolerant search.

@@ -228,7 +228,7 @@ class MarketplaceSeeder extends Seeder
                 'headline' => 'Find your next frontier',
                 'subheading' => 'Explore this week’s featured digital adventures.',
                 'image_url' => 'https://placehold.co/1400x420/302249/FFFFFF?text=Frontier%20Week',
-                'target_url' => '/store?category=games',
+                'target_url' => '#section-best-sellers',
                 'sort_order' => 1,
             ],
             [
@@ -236,7 +236,7 @@ class MarketplaceSeeder extends Seeder
                 'headline' => 'A little more playtime',
                 'subheading' => 'Browse digital credit for your next game night.',
                 'image_url' => 'https://placehold.co/1400x420/382145/FFFFFF?text=Wallet%20Top-Ups',
-                'target_url' => '/store?category=gift-cards',
+                'target_url' => '#section-gift-cards',
                 'sort_order' => 2,
             ],
         ] as $banner) {

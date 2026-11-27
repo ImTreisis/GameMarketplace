@@ -1,78 +1,83 @@
 import { useEffect, useState } from 'react'
-
-type ApiHealth = {
-  status: string
-  application: string
-  database: string
-}
-
-type ConnectionState =
-  | { status: 'loading' }
-  | { status: 'connected'; data: ApiHealth }
-  | { status: 'error'; message: string }
+import HeroCarousel from './components/HeroCarousel'
+import ProductSection from './components/ProductSection'
+import SiteFooter from './components/SiteFooter'
+import SiteHeader from './components/SiteHeader'
+import { fetchHomepage } from './services/homepage'
+import type { HomepageData, HomepageBanner, MarketplaceProduct } from './types/homepage'
 
 function App() {
-  const [connection, setConnection] = useState<ConnectionState>({ status: 'loading' })
+  const [homepage, setHomepage] = useState<HomepageData | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [retry, setRetry] = useState(0)
 
   useEffect(() => {
-    async function checkApi() {
-      try {
-        const response = await fetch('/api/health', {
-          headers: { Accept: 'application/json' },
-        })
+    let isCurrentRequest = true
 
-        if (!response.ok) {
-          throw new Error(`The API returned HTTP ${response.status}.`)
+    fetchHomepage()
+      .then((data) => {
+        if (isCurrentRequest) setHomepage(data)
+      })
+      .catch((requestError: unknown) => {
+        if (isCurrentRequest) {
+          setError(requestError instanceof Error ? requestError.message : 'The marketplace could not load.')
         }
+      })
 
-        const data: ApiHealth = await response.json()
-        setConnection({ status: 'connected', data })
-      } catch (error) {
-        setConnection({
-          status: 'error',
-          message: error instanceof Error ? error.message : 'The API could not be reached.',
-        })
-      }
+    return () => {
+      isCurrentRequest = false
     }
+  }, [retry])
 
-    void checkApi()
-  }, [])
+  if (error) {
+    return (
+      <main className="state-page">
+        <div className="state-card">
+          <span className="brand-mark" aria-hidden="true">P</span>
+          <p className="section-kicker">PIXELVAULT MARKETPLACE</p>
+          <h1>We couldn’t load the store.</h1>
+          <p>{error}</p>
+          <button className="retry-button" onClick={() => { setError(null); setRetry((value) => value + 1) }} type="button">
+            Try again
+          </button>
+        </div>
+      </main>
+    )
+  }
+
+  if (!homepage) {
+    return (
+      <main className="state-page">
+        <div className="state-card loading-card" role="status" aria-live="polite">
+          <span className="brand-mark" aria-hidden="true">P</span>
+          <p className="section-kicker">PIXELVAULT MARKETPLACE</p>
+          <h1>Loading your store…</h1>
+          <div className="loading-track"><span /></div>
+          <p>Fetching homepage sections and offers from the marketplace API.</p>
+        </div>
+      </main>
+    )
+  }
 
   return (
-    <main className="page-shell">
-      <header className="topline">
-        <a className="brand" href="/" aria-label="PixelVault home">
-          <span className="brand-mark">P</span>
-          <span>PIXEL<span className="brand-accent">VAULT</span></span>
-        </a>
-        <span className="topline-note">DIGITAL GAMES · GREAT VALUE</span>
-      </header>
-
-      <section className="welcome-card" aria-labelledby="welcome-title">
-        <p className="eyebrow">MILESTONE 1 · PROJECT SETUP</p>
-        <h1 id="welcome-title">Your marketplace is taking shape.</h1>
-        <p className="intro">
-          This React page is checking the Laravel API. Laravel also checks PostgreSQL before it reports healthy.
-        </p>
-
-        <div className={`connection-panel connection-${connection.status}`} role="status" aria-live="polite">
-          <span className="status-dot" aria-hidden="true" />
-          {connection.status === 'loading' && <span>Checking the API and database…</span>}
-          {connection.status === 'connected' && (
-            <span>
-              {connection.data.application} API and PostgreSQL connected
-            </span>
-          )}
-          {connection.status === 'error' && (
-            <span>Connection failed: {connection.message} Start Laravel and the local database, then refresh.</span>
-          )}
-        </div>
-
-        <p className="next-step">Next: build the marketplace data model and seed its first products.</p>
-      </section>
-
-      <footer className="footer-note">A learning project built with React, Laravel, and PostgreSQL.</footer>
-    </main>
+    <div className="store-shell" id="home">
+      <SiteHeader
+        announcement={homepage.announcement}
+        categories={homepage.navigation.categories}
+        platforms={homepage.navigation.platforms}
+      />
+      <main className="home-content">
+        {homepage.sections.map((section) => section.type === 'hero_carousel'
+          ? <HeroCarousel key={section.id} banners={section.items as HomepageBanner[]} />
+          : <ProductSection
+              id={`section-${section.slug}`}
+              key={section.id}
+              products={section.items as MarketplaceProduct[]}
+              title={section.title}
+            />)}
+      </main>
+      <SiteFooter />
+    </div>
   )
 }
 
