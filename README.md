@@ -44,7 +44,7 @@ Start the applications in separate PowerShell windows:
 # Terminal 2: start Laravel
 cd backend
 composer install
-php artisan migrate
+php artisan migrate --seed
 php artisan serve --host=127.0.0.1 --port=8000
 
 # Terminal 3: start React + Vite

@@ -1,44 +1,59 @@
-# Database Plan
+# Database Design
 
-PostgreSQL is the source of truth. Laravel migrations will create and update tables; Eloquent models will describe their relationships. Prices will use fixed-precision decimal columns (or integer minor units, if implementation review favors that) rather than floating-point values.
+PostgreSQL is the source of truth for marketplace content and purchases. Laravel migrations define the schema; Eloquent models describe how application code navigates between rows. Prices use fixed-precision `decimal(10, 2)` columns, so money is not stored in imprecise floating-point values.
 
-## Planned tables
+## Tables
 
-| Table | Stores | Main relationships |
+Laravel's starter migrations also create `users`, `password_reset_tokens`, `sessions`, `cache`, and `jobs`. The marketplace migrations add these tables:
+
+| Table | Stores | Relationships and rules |
 | --- | --- | --- |
-| `users` | Account name, email, and password hash | One user has one cart and many orders |
-| `categories` | Games, gift cards, memberships, and other catalog groupings | One category has many products |
-| `products` | Name, slug, description, image URL, category, rating, and release/creation metadata | One product has many offers and can support many platforms and regions |
-| `platforms` | PC, PlayStation, Xbox, Nintendo, and other platform labels | Many-to-many with products through a pivot table |
-| `product_platform` | Product/platform associations | Joins products to platforms |
-| `regions` | Availability regions such as Global, UK, and Europe | Many-to-many with products or offers (final scope decided during schema work) |
-| `product_region` | Product/region associations, if availability is product-wide | Joins products to regions |
-| `sellers` | Marketplace seller display name and status | One seller has many offers |
-| `seller_offers` | Seller-specific price, stock, region, and product listing | Belongs to one product and one seller; may be selected by cart/order items |
-| `carts` | Active cart owner and lifecycle data | One user has one active cart |
-| `cart_items` | Offer and quantity selected in a cart | Belongs to one cart and one seller offer |
-| `orders` | User, status, total, and placed/paid timestamps | One user has many orders and one order has many items |
-| `order_items` | Purchased offer snapshot, product/seller labels, and charged unit price | Belongs to one order and one offer; has at most one delivered key |
-| `digital_keys` | Dummy key value, offer/product association, and availability/sale state | An available key can be assigned to at most one order item |
-| `homepage_sections` | Section type, title, enabled flag, and display position | Has configured section items or query configuration |
-| `homepage_section_items` | Optional explicit product/banner ordering within a section | Joins section to its configured content when selection is editorial |
-| `promotional_banners` | Image, text, link, active dates, and display metadata | Can populate hero/promotional sections |
+| `categories` | Games, gift cards, memberships | One category has many products; `slug` is unique |
+| `platforms` | PC, PlayStation, Xbox, and Nintendo platform names | Many-to-many with products through `product_platform` |
+| `regions` | Global, UK, Europe, and North America availability labels | One region has many seller offers |
+| `sellers` | Marketplace seller names and active state | One seller has many offers |
+| `products` | Product name, slug, description, image URL, rating, popularity, preorder flag, and release date | Belongs to one category; has many offers; many-to-many with platforms |
+| `product_platform` | One product/platform pairing per row | Composite primary key prevents duplicate pairings |
+| `seller_offers` | One seller's price for a product in one region | Belongs to one product, seller, and region; one combination per product/seller/region |
+| `carts` | One active cart per user | `user_id` is unique; belongs to one user |
+| `cart_items` | Selected offer and quantity in a cart | Duplicate offer lines in one cart are prevented by a unique constraint |
+| `orders` | Owner, order number, status, total, and order/payment dates | One user has many orders |
+| `order_items` | Purchased offer and snapshots of product name, seller name, unit price, and quantity | Belongs to one order and one seller offer; can receive multiple keys when quantity is greater than one |
+| `digital_keys` | Unique dummy key and optional order-item assignment | Belongs to one seller offer; `order_item_id = null` means available |
+| `homepage_sections` | Section type, title, enabled state, order, and item limit | Backend uses the section type to choose the appropriate query |
+| `homepage_section_products` | Manually curated products and their order within a section | Many-to-many join between sections and products |
+| `promotional_banners` | Banner headline, image, link, active dates, and order | Can belong to a homepage section; date and active state determine whether it should display |
 
-## Relationship examples
+## Why regions belong to offers
 
-- **One-to-many:** a seller has many `seller_offers`; each offer belongs to one seller.
-- **One-to-many:** a product has several offers from different sellers.
-- **Many-to-many:** a product can be sold on multiple platforms, and each platform has many products; `product_platform` records each pairing.
-- **One-to-many:** a user places many orders; every order belongs to one user.
-- **One-to-many:** an order has multiple order items; every item belongs to one order.
-- **One-to-one in practice:** a sold digital key is linked to one order item, and an order item receives no more than one key.
+Region availability can differ between sellers. For example, one seller can offer a product globally while another seller's offer is UK-only. A region therefore belongs to `seller_offers`; a product's available regions can be derived through its offers. This avoids a separate product-region row claiming availability that no seller actually offers.
 
-## Data integrity decisions
+## Relationships, using the seeded data
 
-- Foreign keys prevent dependent rows from pointing at missing users, products, sellers, or orders.
-- Unique constraints will protect values such as product slugs, user emails, and each digital key string.
-- A database constraint or transactional row lock will prevent the same key from being allocated twice.
-- Order items keep a snapshot of the purchased price and identifying labels, so later catalog edits do not rewrite purchase history.
-- Database migrations and seeders will build and populate the schema. Temporary data will include products, platforms, regions, multiple sellers per product, discounted offers, banners, and unused demo keys.
+- **One-to-many:** `Games` has many products, including `Starfall Expedition`; each product belongs to one category.
+- **Many-to-many:** `Starfall Expedition` is available on PC, PlayStation 5, and Xbox Series X|S. Each pairing is a row in `product_platform`.
+- **One-to-many:** `Starfall Expedition` has offers from PixelVault Direct, Northstar Keys, and GameGrid. Each offer belongs to one seller and one region and stores its own price.
+- **One-to-many:** a user's cart has cart items; each cart item points to the selected seller offer.
+- **One-to-many:** a user has orders, and each order has order items. An order item stores purchase-time name and price snapshots so later catalog edits do not change order history.
+- **Digital key inventory:** an unassigned `digital_keys` row is available stock. Assigning it sets its one `order_item_id`; the row cannot be assigned to two order items. Checkout will also lock inventory rows inside a transaction to avoid concurrent sales.
+- **Configurable homepage:** a section row controls its title, visibility, order, and item limit. Section types such as `best_sellers`, `deals`, and `gift_cards` are intended to select backend queries. Curated sections use `homepage_section_products`, and hero content uses active `promotional_banners`.
 
-The exact columns, nullability, indexes, and delete behavior will be finalized alongside the Laravel migrations in Milestone 2.
+## Data integrity
+
+- Foreign keys prevent references to missing categories, products, sellers, regions, carts, or orders.
+- Unique constraints protect product/category/platform/seller slugs, user email, order number, key values, and repeated offer combinations.
+- Deleting a product, seller, or region that has active offers is restricted. Cart entries cascade when a cart is removed; product/platform and section/product links cascade when either side is removed.
+- A discount is derived from `original_price` and `price`; it is not stored as a second potentially inconsistent percentage.
+- Available stock is counted from unassigned digital-key rows instead of a separate counter that could drift out of sync.
+- `php artisan db:seed` is safe to rerun: reference records and products are upserted, demo keys are inserted once, and the curated section list is synchronized.
+
+## Seed data
+
+`MarketplaceSeeder` creates three categories, four platforms, four regions, three sellers, nine original placeholder products, fourteen seller offers, twenty-eight unique demo keys, eight homepage sections, and two active banners. `ProductFactory` and `CategoryFactory` make additional temporary test records.
+
+Run the schema and sample content with:
+
+```powershell
+cd backend
+php artisan migrate --seed
+```

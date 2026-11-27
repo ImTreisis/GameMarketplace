@@ -64,3 +64,38 @@ The toolchain was installed before Milestone 1 began. See the next entry for the
 ### Next milestone
 
 Design the marketplace tables in Laravel migrations, add Eloquent models and relationships, and seed temporary products, platforms, regions, sellers, offers, banners, and demo keys.
+
+## Milestone 2 — Database design
+
+### Tables and files added
+
+- Four migrations create reference tables, products and offers, carts/orders/keys, and configurable homepage sections/banners. The earlier Laravel migrations continue to provide users, sessions, password reset tokens, cache, and queued jobs.
+- Eloquent models describe the category/product, platform/product, seller/offer, region/offer, cart/item, order/item/key, and homepage-section relationships.
+- `CategoryFactory` and `ProductFactory` create additional temporary records. `MarketplaceSeeder` adds original sample products, sellers, prices, regions, demo keys, homepage sections, and banners. It uses upserts so running it again does not duplicate the catalog.
+- `docs/DATABASE.md` now describes the implemented schema and its relationships.
+
+### Design choices to explain
+
+- A **foreign key** stores the ID of a related row and lets PostgreSQL reject references to missing records. A product stores `category_id`; a seller offer stores `product_id`, `seller_id`, and `region_id`.
+- A **many-to-many relationship** needs a join table. `product_platform` maps products to platforms; one game can appear on several platforms, and one platform supports many games.
+- **Region availability belongs to an offer**, because sellers can offer the same product in different regions. A product's regions are derived through its offers.
+- `price` and `original_price` use decimal columns. A discount is calculated from those values instead of storing a second percentage that could become inconsistent.
+- Available digital inventory is the count of `digital_keys` with no `order_item_id`. Assigning a key links that single key row to an order item; checkout will lock available rows in a transaction in a later milestone.
+- Order items store product/seller names and unit price as snapshots, so changing the catalog later does not rewrite an older receipt.
+- Homepage section rows control order, enabled state, and item limit. Section type will select the backend query in a later homepage milestone; curated products and active banners are also stored in tables.
+
+### Seeded examples
+
+The database contains 3 categories, 4 platforms, 4 regions, 3 sellers, 9 placeholder products, 14 offers, 28 unique demo keys, 8 homepage sections, and 2 banners. For example, `Starfall Expedition` belongs to Games, is associated with PC/PlayStation/Xbox, has three regional seller offers, and has unassigned sample keys for each offer.
+
+### Verification
+
+- Applied all four migrations to PostgreSQL 18.7.
+- Ran `php artisan db:seed` twice; both runs succeeded without duplicating marketplace rows.
+- Relationship checks confirmed a product's category, platforms, regions, three seller offers, key inventory, and curated homepage products.
+- `php artisan test`: 4 tests passed with 14 assertions. New relationship tests run inside database transactions so their temporary records roll back.
+- Laravel Pint checked and formatted the added factory and test files.
+
+### Next milestone
+
+Build the original dark marketplace layout, reusable product cards, and modular homepage sections, then render the section and product content from the API/database.
