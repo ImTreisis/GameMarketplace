@@ -4,7 +4,7 @@ The API will return JSON. Read operations use `GET`; actions that create or upda
 
 | Method and path | Purpose | Access |
 | --- | --- | --- |
-| `GET /api/health` | Confirm the API process is responding | Public |
+| `GET /api/health` | Confirm Laravel responds and can open its PostgreSQL connection | Public |
 | `GET /api/homepage` | Return enabled, ordered sections populated by backend queries | Public |
 | `GET /api/products` | Return a paginated catalog; accepts search, platform, category, region, price range, sort, and page parameters | Public |
 | `GET /api/products/{product}` | Return product details | Public |
@@ -25,6 +25,8 @@ The API will return JSON. Read operations use `GET`; actions that create or upda
 | `GET /api/orders/{order}` | Read an order and its delivered keys, only for its owner | Authenticated |
 
 ## Request and response behavior
+
+The first endpoint returns a small JSON object such as `{"status":"ok","application":"PixelVault","database":"connected"}`. It opens the configured database connection before returning success, so this response verifies Laravel-to-PostgreSQL communication as well as the API process.
 
 - Laravel will return `200` for successful reads, `201` for newly created resources, `204` for successful deletes with no response body, `401` for unauthenticated requests, `404` for missing resources, and `422` for validation errors where appropriate.
 - Product listing filters and sorting are query parameters sent to Laravel. PostgreSQL performs filtering and ordering before pagination; React does not filter only the current page.

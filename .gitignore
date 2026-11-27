@@ -16,6 +16,9 @@
 /frontend/.vite/
 npm-debug.log*
 
+# Local database data and development server logs
+/.local/
+
 # Editors and operating systems
 .idea/
 .vscode/

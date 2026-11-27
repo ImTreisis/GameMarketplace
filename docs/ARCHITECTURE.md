@@ -10,6 +10,8 @@ The repository will contain two applications:
 
 In local development, Vite serves the frontend and Laravel serves the API. The frontend calls Laravel over HTTP. In production, both can be hosted under the same top-level domain so Sanctum can use secure session cookies for the first-party SPA.
 
+For this Windows development setup, Vite proxies `/api` to Laravel at `127.0.0.1:8000`. The project uses its own PostgreSQL cluster on port `5433`; the machine's separately installed PostgreSQL service on `5432` is left unchanged. Cluster data is ignored by Git, and its generated local password is kept in `backend/.env`.
+
 ## Request flow
 
 1. A React page or component calls a small frontend API module with a URL and query parameters.
@@ -18,6 +20,8 @@ In local development, Vite serves the frontend and Laravel serves the API. The f
 4. A route selects a controller action. The controller validates input and coordinates the appropriate model query or service operation.
 5. Eloquent models read or write PostgreSQL rows. Database constraints and transactions protect important relationships and checkout operations.
 6. Laravel returns a JSON resource with an appropriate status code. React handles loading, success, empty, and error states and passes the returned data to reusable components.
+
+The first end-to-end request is `GET /api/health`. React fetches it, Vite proxies it, Laravel opens a PostgreSQL connection, and the API returns JSON with the connection status.
 
 ## Responsibilities
 

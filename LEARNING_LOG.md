@@ -21,8 +21,46 @@
 
 - Found: Node.js 22.14.0, npm 10.9.2, Git.
 - Not found on PATH: PHP, Composer, PostgreSQL `psql`, Docker.
-- Git has an `origin` remote configured and the current branch is `main`, with no local commits. Network name resolution prevented checking or pushing to GitHub during this milestone.
+- Git had an `origin` remote configured on `main`; the Milestone 0 planning commit was pushed successfully.
+
+### Follow-up
+
+The toolchain was installed before Milestone 1 began. See the next entry for the completed setup and database connection.
+
+## Milestone 1 — Project setup
+
+### Files and applications created
+
+- `frontend/` contains the React + TypeScript app and Vite development server. `src/main.tsx` creates the React root, and `src/App.tsx` requests API health and renders loading, connected, or error status.
+- `frontend/vite.config.ts` proxies `/api` requests to Laravel during local development. This avoids a separate CORS configuration for the two local development servers.
+- `backend/` contains Laravel 13. `bootstrap/app.php` registers `routes/api.php`; that route checks a real PostgreSQL connection and returns JSON.
+- `scripts/` contains commands to initialize, start, and stop an isolated local PostgreSQL cluster. The cluster is project-specific, uses port 5433, and leaves the computer's existing PostgreSQL service on 5432 alone.
+- Root `.gitignore` excludes `.env` files, generated dependencies, build output, and local database data.
+
+### How the first request travels
+
+1. The React component's `useEffect` calls `fetch('/api/health')` after the page mounts.
+2. Vite forwards that request to `http://127.0.0.1:8000/api/health` using its development proxy.
+3. Laravel's API route calls the database connection, then returns a JSON response.
+4. React checks the HTTP status, parses the JSON as `ApiHealth`, and updates component state with `useState`.
+5. React renders a success message or a useful connection error.
+
+### What to be able to explain
+
+- **A React component** is a function that returns UI. `App` owns the connection state and does not contain marketplace product data.
+- **`useEffect`** runs a side effect after React renders; here it starts the network request. **`useState`** stores the latest connection status so React can render again when it changes.
+- **A Vite proxy** forwards a browser request to a different local server. The browser still calls the same origin, while Laravel receives the API request.
+- **An API route** matches an HTTP method and path to backend code. `GET /api/health` checks PostgreSQL and responds with JSON.
+- **A migration** is executable schema history. Laravel created its initial users, cache, and job tables in PostgreSQL using the database settings in the ignored `.env` file.
+- The PostgreSQL password was randomly generated during local setup and stored only in `backend/.env`; the committed `.env.example` contains no secret.
+
+### Verification
+
+- Laravel migrations completed against PostgreSQL 18.7.
+- `php artisan test`: 2 tests passed.
+- `npm run build`: TypeScript check and Vite production build passed.
+- A live request through the Vite proxy returned `{"status":"ok","application":"PixelVault","database":"connected"}`.
 
 ### Next milestone
 
-Install PHP 8.3+, Composer, and PostgreSQL 18 (or decide to run PostgreSQL in Docker), then scaffold the frontend and Laravel backend and connect Laravel to PostgreSQL.
+Design the marketplace tables in Laravel migrations, add Eloquent models and relationships, and seed temporary products, platforms, regions, sellers, offers, banners, and demo keys.
