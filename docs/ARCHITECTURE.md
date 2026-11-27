@@ -47,4 +47,6 @@ Checkout will load the signed-in user's cart, recalculate totals from current da
 
 ## Search
 
-The backend will perform partial matching and may use PostgreSQL's `pg_trgm` extension for typo-tolerant similarity matching. Search remains a backend query so it covers the full catalog and combines cleanly with pagination. The extension and search thresholds will be introduced and explained when implementing search in Milestone 4.
+`GET /api/products` and `GET /api/search` use `ProductCatalogController` for request validation and `ProductCatalogService` for the shared query. PostgreSQL applies category, platform, region, price, and stock filters before sorting and pagination; React only renders the returned page. Prices are matched against active offers that still have an unassigned digital key, and the response shows the lowest matching offer.
+
+Search combines case-insensitive substring matching, PostgreSQL `pg_trgm` similarity matching for misspellings, and product-name initials for acronyms such as `GTA`. A GIN trigram index on `lower(products.name)` supports the name lookup. `GET /api/catalog-filters` provides the available category, platform, and region values for the store form. The browser places search and filter values in the URL so a result page can be refreshed or shared.

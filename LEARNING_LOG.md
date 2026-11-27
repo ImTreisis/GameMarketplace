@@ -140,3 +140,42 @@ Build the original dark marketplace layout, reusable product cards, and modular 
 ### Next milestone
 
 Implement the searchable catalogue API and store page, with backend filtering, sorting, pagination, and typo-tolerant search.
+
+## Milestone 4 — Product catalogue and search
+
+### Files and responsibilities
+
+- `backend/app/Http/Controllers/Api/ProductCatalogController.php` validates query-string input and exposes catalog, search, and filter-option endpoints.
+- `backend/app/Services/ProductCatalogService.php` builds one shared Eloquent query, filters eligible products and offers, sorts, paginates, and shapes the JSON response.
+- `backend/database/migrations/2026_11_27_120400_enable_product_fuzzy_search.php` enables PostgreSQL `pg_trgm` and creates a GIN index on normalized product names.
+- `frontend/src/services/catalog.ts` requests catalog results and filter options. `frontend/src/components/StorePage.tsx` reads the current URL, loads data, displays filters/results, and builds pagination links.
+- The global `SearchBar` sends searches to `/store`; platform/category navigation sends the chosen filter to the same page. `ProductCard` is reused for catalog results.
+
+### How search and filtering travel
+
+1. Submitting the header search or store filter form places values such as `q`, `platform`, `min_price`, and `sort` in the URL.
+2. The store reads those query parameters and calls `/api/search` when a search term is present, otherwise `/api/products`.
+3. Laravel validates the values and passes them to `ProductCatalogService`.
+4. Eloquent asks PostgreSQL to filter products and eligible seller offers. An offer is eligible only when it is active and has an unassigned digital key. Price filters apply to that same offer set.
+5. PostgreSQL sorts and paginates the products before Laravel formats the page as JSON. The response includes current page, total pages, page size, and total matches.
+6. React displays the returned products and links to the previous or next page while preserving the current filters in the URL.
+
+### What to be able to explain
+
+- A query string is the part after `?` in a URL. It makes a search or filter state refreshable and shareable.
+- Request validation rejects unknown sort options, invalid filters, reversed price ranges, and page sizes above 48 before querying products.
+- `whereHas` filters products based on related offers, platforms, categories, regions, and available keys. `withMin` finds the cheapest eligible offer for price sorting.
+- `paginate` sends the page boundary to PostgreSQL. It does not download every product and ask React to filter them.
+- PostgreSQL `pg_trgm` compares groups of three adjacent characters, which lets search find close spellings. The GIN index helps PostgreSQL find candidate names efficiently. A separate initials check supports acronyms such as `GTA`.
+- A feature test creates temporary product, offer, and key rows inside a database transaction; the transaction rolls back after each test.
+
+### Verification
+
+- Applied the PostgreSQL trigram extension and product-name index migration.
+- Feature tests cover platform/category/region/price filters, popularity sorting, pagination, misspellings, acronyms, and invalid inputs.
+- `php artisan test`: 9 tests passed with 46 assertions.
+- `npm run build` and Laravel Pint passed.
+
+### Next milestone
+
+Build product detail pages and display all available seller offers for each product.

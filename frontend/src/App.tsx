@@ -3,10 +3,11 @@ import HeroCarousel from './components/HeroCarousel'
 import ProductSection from './components/ProductSection'
 import SiteFooter from './components/SiteFooter'
 import SiteHeader from './components/SiteHeader'
+import StorePage from './components/StorePage'
 import { fetchHomepage } from './services/homepage'
 import type { HomepageData, HomepageBanner, MarketplaceProduct } from './types/homepage'
 
-function App() {
+function HomePage() {
   const [homepage, setHomepage] = useState<HomepageData | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [retry, setRetry] = useState(0)
@@ -79,6 +80,10 @@ function App() {
       <SiteFooter />
     </div>
   )
+}
+
+function App() {
+  return window.location.pathname === '/store' ? <StorePage /> : <HomePage />
 }
 
 export default App

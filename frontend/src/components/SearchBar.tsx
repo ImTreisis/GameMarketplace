@@ -1,15 +1,16 @@
 function SearchBar() {
   return (
-    <div className="search-bar" role="search">
+    <form action="/store" className="search-bar" role="search">
       <span className="search-symbol" aria-hidden="true">⌕</span>
       <input
         aria-label="Search games, gift cards, and memberships"
-        disabled
+        name="q"
         placeholder="Search games, gift cards, and more"
         type="search"
+        required
       />
-      <button aria-label="Search" disabled type="button">Search</button>
-    </div>
+      <button aria-label="Search" type="submit">Search</button>
+    </form>
   )
 }
 

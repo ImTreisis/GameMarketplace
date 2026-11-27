@@ -6,10 +6,11 @@ The API will return JSON. Read operations use `GET`; actions that create or upda
 | --- | --- | --- |
 | `GET /api/health` | Confirm Laravel responds and can open its PostgreSQL connection | Public |
 | `GET /api/homepage` | Return announcement, navigation data, and enabled homepage sections populated by backend queries | Public |
-| `GET /api/products` | Return a paginated catalog; accepts search, platform, category, region, price range, sort, and page parameters | Public |
+| `GET /api/products` | Return active, in-stock products with server-side filters, sorting, and pagination | Public |
 | `GET /api/products/{product}` | Return product details | Public |
 | `GET /api/products/{product}/offers` | Return available seller offers for a product | Public |
-| `GET /api/search?q={term}` | Search product names, with partial and typo-tolerant matching | Public |
+| `GET /api/search?q={term}` | Search product names with partial, acronym, and typo-tolerant matching | Public |
+| `GET /api/catalog-filters` | Return category, platform, and region options for the store filters | Public |
 | `GET /api/categories` | List product categories | Public |
 | `GET /api/platforms` | List platforms for filters and labels | Public |
 | `GET /api/regions` | List regions for filters and availability | Public |
@@ -29,6 +30,10 @@ The API will return JSON. Read operations use `GET`; actions that create or upda
 The first endpoint returns a small JSON object such as `{"status":"ok","application":"PixelVault","database":"connected"}`. It opens the configured database connection before returning success, so this response verifies Laravel-to-PostgreSQL communication as well as the API process.
 
 `GET /api/homepage` returns `announcement`, database-backed `navigation.platforms` and `navigation.categories`, plus an ordered `sections` array. Each section has an ID, slug, type, title, and items. Hero items contain banner copy and image/link fields. Product-section items contain product details and the backend-selected seller offer, including price, original price, discount percentage, region, and available key count. Disabled sections and inactive or out-of-date banners are excluded.
+
+`GET /api/products` accepts `category`, `platform`, `region`, `min_price`, `max_price`, `sort`, `page`, and `per_page`. For example, `/api/products?category=games&platform=pc&region=GB&min_price=10&max_price=50&sort=price_asc&page=1&per_page=12` combines all filters before sorting and pagination. `sort` accepts `popular`, `newest`, `price_asc`, or `price_desc`; page size is capped at 48. The JSON response contains `data` and `meta` with current page, last page, page size, and total matches.
+
+`GET /api/search?q=Phantm%20Circut` uses the same filters, sorting, and pagination. PostgreSQL performs case-insensitive substring matching and `pg_trgm` similarity matching; a trigram index supports the name search. One-word acronyms such as `GTA` are compared with product-name initials. Search validation requires a non-empty query of at most 100 characters.
 
 - Laravel will return `200` for successful reads, `201` for newly created resources, `204` for successful deletes with no response body, `401` for unauthenticated requests, `404` for missing resources, and `422` for validation errors where appropriate.
 - Product listing filters and sorting are query parameters sent to Laravel. PostgreSQL performs filtering and ordering before pagination; React does not filter only the current page.
