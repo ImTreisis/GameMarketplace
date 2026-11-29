@@ -47,6 +47,10 @@ The cart is stored in PostgreSQL: each user has at most one `carts` row, and eac
 
 Simulated checkout loads the signed-in user's cart, recalculates totals from current database offer prices, and locks the required available keys while creating orders inside a database transaction. A key is assigned in the same transaction as its order item. If any line has insufficient stock or any other step fails, the transaction rolls back so the cart remains available and a key cannot be delivered twice or attached to a partial order. Currency totals are never combined: checkout creates one order per currency present in the cart. The simulated action collects no card or payment information.
 
+## Order history
+
+The account dashboard requests the signed-in user's order summaries from PostgreSQL in pages of 10. Opening a receipt looks up its order number through the user's orders relationship and loads the saved purchase details. For a paid receipt, Laravel reads the keys assigned to those order items. The checkout confirmation and saved receipts share the same response format and React receipt component.
+
 ## Search
 
 `GET /api/products` and `GET /api/search` use `ProductCatalogController` for request validation and `ProductCatalogService` for the shared query. PostgreSQL applies category, platform, region, price, and stock filters before sorting and pagination; React only renders the returned page. Prices are matched against active offers that still have an unassigned digital key, and the response shows the lowest matching offer.

@@ -319,3 +319,35 @@ Build the simulated checkout flow, create orders transactionally, and assign dem
 ### Next milestone
 
 Build the account dashboard with order history and access to previously delivered keys.
+
+## Milestone 9 — Account dashboard and order history
+
+### Files and responsibilities
+
+- `backend/app/Http/Controllers/Api/OrderController.php` lists purchase summaries in pages of 10 and retrieves one receipt by order number through the signed-in user's orders.
+- `backend/app/Http/Resources/OrderReceiptResource.php` formats both checkout confirmations and saved receipts. It includes keys assigned to paid order items.
+- `frontend/src/components/AccountPage.tsx` shows the account profile and order history, and opens individual receipts. `OrderReceipt.tsx` displays the same order details and keys on the checkout and account screens.
+- `frontend/src/services/orders.ts` calls the protected Laravel endpoints. The dashboard keeps the page number in the URL so a refresh returns to the same page.
+
+### How the account retrieves past purchases
+
+1. React sends the account's session cookie with its order history request. Laravel looks up purchases using the authenticated user's `orders` relationship.
+2. PostgreSQL sorts and paginates the orders and sums the item quantities for each summary. The history response contains summary fields only.
+3. When a buyer selects an order, Laravel looks up the order number within that account and loads the saved order items. For paid orders, it follows each item's key assignments.
+4. React renders the receipt from this response. The names and prices come from the snapshots saved at checkout, so changes to product listings or seller names leave past receipts intact.
+
+### What to be able to explain
+
+- Authentication tells Laravel who is making the request. The order query also checks which records belong to that account before loading their items or keys.
+- A list needs summary fields to help customers find an order. Loading keys only for the selected paid receipt limits when key strings reach the browser.
+- The link uses the order number printed on the receipt. A missing order and an order owned by someone else both return `404`.
+- Receipt responses tell HTTP caches to discard them with `Cache-Control: private, no-store`.
+
+### Verification
+
+- `php artisan test` passed with 26 tests and 198 assertions. Coverage includes pagination, owner isolation, paid key retrieval, unpaid receipts, and saved prices and names after catalog updates.
+- The production frontend build and Laravel Pint passed. The existing orders and key assignments supplied all required data.
+
+### Next milestone
+
+Check major user flows and responsive layouts, address remaining validation and error handling gaps, and prepare the final production builds and documentation.

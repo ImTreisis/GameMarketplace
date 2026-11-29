@@ -22,9 +22,8 @@ The API will return JSON. Read operations use `GET`; actions that create or upda
 | `PATCH /api/cart/items/{item}` | Change an item's quantity | Authenticated, validated |
 | `DELETE /api/cart/items/{item}` | Remove a cart item | Authenticated |
 | `POST /api/checkout/simulate` | Create paid demo order(s), assign digital keys, and empty the cart transactionally | Authenticated |
-| `POST /api/checkout/simulate` | Recalculate and complete a simulated purchase, creating an order and assigning demo keys | Authenticated, transactional |
-| `GET /api/orders` | List the signed-in user's orders | Authenticated |
-| `GET /api/orders/{order}` | Read an order and its delivered keys, only for its owner | Authenticated |
+| `GET /api/orders?page=1` | List the signed-in user's order summaries | Authenticated |
+| `GET /api/orders/{orderNumber}` | Read a saved receipt and its delivered keys | Owner only |
 
 ## Request and response behavior
 
@@ -48,3 +47,9 @@ The first endpoint returns a small JSON object such as `{"status":"ok","applicat
 - Product listing filters and sorting are query parameters sent to Laravel. PostgreSQL performs filtering and ordering before pagination; React does not filter only the current page.
 - The browser will request `/sanctum/csrf-cookie` before login and send cookies for stateful SPA authentication. Account and order APIs return only data belonging to the authenticated user.
 - Checkout accepts the user's cart selection, not a trusted total. Laravel reloads offer prices and stock, calculates the total, and allocates keys inside a transaction.
+
+### Order history and receipts
+
+`GET /api/orders` returns up to 10 orders per page, newest first. Each entry in `data` contains the order number, status, currency, total, placement date, and purchased quantity. `meta` contains `current_page`, `last_page`, and `total`. An account without purchases gets an empty list.
+
+`GET /api/orders/{orderNumber}` returns one receipt under `data`. Its items include the saved product and seller names, unit price, quantity, and assigned demo keys for paid orders. Signed-out requests return `401`. An unknown order number or an order belonging to a different user returns `404`. Receipt responses use `Cache-Control: private, no-store`.

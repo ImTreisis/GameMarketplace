@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import OrderReceipt from './OrderReceipt'
 import SiteFooter from './SiteFooter'
 import SiteHeader from './SiteHeader'
 import { ApiRequestError } from '../services/api'
@@ -6,7 +7,7 @@ import { addCartItem, fetchCart } from '../services/cart'
 import { simulateCheckout } from '../services/checkout'
 import { fetchHomepage } from '../services/homepage'
 import type { CartData } from '../types/cart'
-import type { CheckoutOrder } from '../types/order'
+import type { OrderReceipt as Receipt } from '../types/order'
 import type { HomepageData } from '../types/homepage'
 
 function formatPrice(amount: string, currency: string): string {
@@ -16,7 +17,7 @@ function formatPrice(amount: string, currency: string): string {
 function CheckoutPage() {
   const [homepage, setHomepage] = useState<HomepageData | null>(null)
   const [cart, setCart] = useState<CartData | null>(null)
-  const [orders, setOrders] = useState<CheckoutOrder[] | null>(null)
+  const [orders, setOrders] = useState<Receipt[] | null>(null)
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -84,19 +85,10 @@ function CheckoutPage() {
             <p className="section-kicker">ORDER COMPLETE</p>
             <h1>Your games are ready</h1>
             <p className="checkout-complete-intro">{orders.length > 1 ? 'Your simulated purchase created one order per currency.' : 'Your simulated purchase is complete.'} Digital keys are below.</p>
-            {orders.map((order) => (
-              <article className="receipt-order" key={order.order_number}>
-                <div className="receipt-order-heading"><div><span>Order number</span><strong>{order.order_number}</strong></div><strong>{formatPrice(order.total_amount, order.currency)}</strong></div>
-                {order.items.map((item) => (
-                  <div className="receipt-item" key={`${order.order_number}-${item.product_name}`}>
-                    <div><strong>{item.product_name}</strong><span>{item.quantity} × {formatPrice(item.unit_price, order.currency)} · Sold by {item.seller_name}</span></div>
-                    <div className="delivered-keys"><span>Digital {item.digital_keys.length === 1 ? 'key' : 'keys'}</span>{item.digital_keys.map((key) => <code key={key}>{key}</code>)}</div>
-                  </div>
-                ))}
-              </article>
-            ))}
+            {orders.map((order) => <OrderReceipt key={order.order_number} order={order} />)}
             <p className="simulated-payment-note">Demo checkout only. No real payment information was requested or collected.</p>
             <a className="cart-checkout" href="/store">Continue shopping</a>
+            <a className="account-text-link" href="/account#order-history">View order history</a>
           </section>
         </main>
       )

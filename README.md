@@ -59,7 +59,9 @@ Never put credentials in tracked files. `backend/.env.example` lists required da
 
 ## Milestones
 
-See the supplied project brief for the full milestone sequence. Work begins with planning (Milestone 0); implementation will proceed one milestone at a time.
+The marketplace now supports browsing, accounts, carts, simulated checkout, and order history. After placing a demo order, choose **Account → Order history → View order** to reopen the receipt and retrieve its demo keys.
+
+See the supplied project brief and learning log for the full milestone sequence.
 
 ## Project notes
 

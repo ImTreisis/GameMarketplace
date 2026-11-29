@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\OrderReceiptResource;
 use App\Models\Cart;
 use App\Models\DigitalKey;
 use App\Models\Order;
@@ -121,22 +122,9 @@ class CheckoutController extends Controller
         }, attempts: 3);
 
         return response()->json([
-            'data' => $orders->map(fn (Order $order): array => [
-                'order_number' => $order->order_number,
-                'status' => $order->status,
-                'total_amount' => $order->total_amount,
-                'currency' => $order->currency,
-                'placed_at' => $order->placed_at?->toIso8601String(),
-                'items' => $order->items->map(fn (OrderItem $item): array => [
-                    'product_name' => $item->product_name,
-                    'seller_name' => $item->seller_name,
-                    'unit_price' => $item->unit_price,
-                    'quantity' => $item->quantity,
-                    'digital_keys' => $item->digitalKeys->pluck('key_value')->values(),
-                ])->values(),
-            ])->values(),
+            'data' => OrderReceiptResource::collection($orders),
             'message' => 'Simulated payment complete. Your digital keys are ready.',
-        ], 201);
+        ], 201)->header('Cache-Control', 'private, no-store');
     }
 
     private function moneyInMinorUnits(string $amount): int

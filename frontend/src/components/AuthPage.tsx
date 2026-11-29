@@ -3,13 +3,25 @@ import { login, register } from '../services/auth'
 
 type AuthPageProps = { mode: 'login' | 'register' }
 
-function redirectAfterAuth(): void {
+function accountReturnPath(): string {
   const requested = new URLSearchParams(window.location.search).get('redirect')
-  window.location.assign(requested?.startsWith('/') && !requested.startsWith('//') ? requested : '/account')
+  if (!requested?.startsWith('/') || requested.startsWith('//')) return '/account'
+
+  try {
+    const destination = new URL(requested, window.location.origin)
+    if (destination.origin === window.location.origin && !destination.pathname.startsWith('//')) {
+      return destination.pathname + destination.search + destination.hash
+    }
+  } catch {
+    // Use the account as the fallback for an invalid URL.
+  }
+  return '/account'
 }
 
 function AuthPage({ mode }: AuthPageProps) {
   const isRegister = mode === 'register'
+  const returnPath = accountReturnPath()
+  const switchModeUrl = `${isRegister ? '/login' : '/register'}?redirect=${encodeURIComponent(returnPath)}`
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -25,7 +37,7 @@ function AuthPage({ mode }: AuthPageProps) {
     try {
       if (isRegister) await register(name, email, password, confirmation)
       else await login(email, password)
-      redirectAfterAuth()
+      window.location.assign(returnPath)
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : 'Please try again.')
       setIsSubmitting(false)
@@ -47,7 +59,7 @@ function AuthPage({ mode }: AuthPageProps) {
           {error && <p className="form-error" role="alert">{error}</p>}
           <button className="account-submit" disabled={isSubmitting} type="submit">{isSubmitting ? 'Please wait…' : isRegister ? 'Create account' : 'Sign in'}</button>
         </form>
-        <p className="account-switch">{isRegister ? 'Already have an account?' : 'New to PixelVault?'} <a href={isRegister ? '/login' : '/register'}>{isRegister ? 'Sign in' : 'Create an account'}</a></p>
+        <p className="account-switch">{isRegister ? 'Already have an account?' : 'New to PixelVault?'} <a href={switchModeUrl}>{isRegister ? 'Sign in' : 'Create an account'}</a></p>
         <a className="account-back" href="/">← Back to the marketplace</a>
       </section>
     </main>

@@ -23,7 +23,8 @@ class CheckoutApiTest extends TestCase
 
     public function test_simulated_checkout_creates_currency_orders_assigns_keys_and_clears_cart(): void
     {
-        $this->actingAs(User::factory()->create());
+        $buyer = User::factory()->create();
+        $this->actingAs($buyer);
         $gbpOffer = $this->makeOffer(stock: 3, price: '12.50', currency: 'GBP');
         $eurOffer = $this->makeOffer(stock: 1, price: '7.35', currency: 'EUR');
         $this->fromSpa()->postJson('/api/cart/items', ['seller_offer_id' => $gbpOffer->id, 'quantity' => 2])->assertCreated();
@@ -41,9 +42,14 @@ class CheckoutApiTest extends TestCase
             ->assertJsonPath('data.1.total_amount', '7.35')
             ->assertJsonCount(1, 'data.1.items.0.digital_keys');
 
-        $this->assertDatabaseCount('orders', 2);
-        $this->assertDatabaseCount('cart_items', 0);
-        $this->assertDatabaseHas('orders', ['currency' => 'GBP', 'total_amount' => '25.00', 'status' => 'paid']);
+        $this->assertSame(2, $buyer->orders()->count());
+        $this->assertSame(0, $buyer->cart()->firstOrFail()->items()->count());
+        $this->assertDatabaseHas('orders', [
+            'user_id' => $buyer->id,
+            'currency' => 'GBP',
+            'total_amount' => '25.00',
+            'status' => 'paid',
+        ]);
         $this->assertSame(1, $gbpOffer->digitalKeys()->whereNull('order_item_id')->count());
         $this->assertSame(0, $eurOffer->digitalKeys()->whereNull('order_item_id')->count());
         $this->assertNotEmpty($response->json('data.0.items.0.digital_keys.0'));
@@ -51,7 +57,8 @@ class CheckoutApiTest extends TestCase
 
     public function test_checkout_rolls_back_orders_key_assignments_and_cart_when_stock_is_short(): void
     {
-        $this->actingAs(User::factory()->create());
+        $buyer = User::factory()->create();
+        $this->actingAs($buyer);
         $firstOffer = $this->makeOffer(stock: 1, price: '5.00');
         $secondOffer = $this->makeOffer(stock: 1, price: '8.00');
         $this->fromSpa()->postJson('/api/cart/items', ['seller_offer_id' => $firstOffer->id])->assertCreated();
@@ -60,9 +67,10 @@ class CheckoutApiTest extends TestCase
 
         $this->fromSpa()->postJson('/api/checkout/simulate')->assertUnprocessable()->assertJsonValidationErrors('cart');
 
-        $this->assertDatabaseCount('orders', 0);
-        $this->assertDatabaseCount('order_items', 0);
-        $this->assertDatabaseCount('cart_items', 2);
+        $this->assertSame(0, $buyer->orders()->count());
+        $this->assertDatabaseMissing('order_items', ['seller_offer_id' => $firstOffer->id]);
+        $this->assertDatabaseMissing('order_items', ['seller_offer_id' => $secondOffer->id]);
+        $this->assertSame(2, $buyer->cart()->firstOrFail()->items()->count());
         $this->assertSame(1, $firstOffer->digitalKeys()->whereNull('order_item_id')->count());
     }
 
@@ -72,6 +80,47 @@ class CheckoutApiTest extends TestCase
 
         $this->actingAs(User::factory()->create());
         $this->fromSpa()->postJson('/api/checkout/simulate')->assertUnprocessable()->assertJsonValidationErrors('cart');
+    }
+
+    public function test_purchased_keys_and_item_snapshots_are_available_from_the_saved_receipt(): void
+    {
+        $owner = User::factory()->create();
+        $this->actingAs($owner);
+        $offer = $this->makeOffer(stock: 2, price: '8.50');
+        $productName = $offer->product->name;
+        $sellerName = $offer->seller->name;
+        $this->fromSpa()->postJson('/api/cart/items', ['seller_offer_id' => $offer->id])->assertCreated();
+        $checkout = $this->fromSpa()->postJson('/api/checkout/simulate')->assertCreated();
+        $number = $checkout->json('data.0.order_number');
+        $key = $checkout->json('data.0.items.0.digital_keys.0');
+        $this->assertNotEmpty($key);
+        $unusedKey = $offer->digitalKeys()->whereNull('order_item_id')->firstOrFail()->key_value;
+
+        $offer->update(['price' => '19.00']);
+        $offer->product->update(['name' => 'Renamed product']);
+        $offer->seller->update(['name' => 'Renamed seller']);
+
+        $this->fromSpa()->getJson('/api/orders')
+            ->assertOk()
+            ->assertJsonPath('data.0.item_count', 1)
+            ->assertJsonMissingPath('data.0.items')
+            ->assertDontSee($key);
+
+        $receipt = $this->fromSpa()->getJson("/api/orders/{$number}")->assertOk()
+            ->assertJsonPath('data.items.0.product_name', $productName)
+            ->assertJsonPath('data.items.0.seller_name', $sellerName)
+            ->assertJsonPath('data.items.0.unit_price', '8.50')
+            ->assertJsonPath('data.items.0.digital_keys', [$key])
+            ->assertDontSee($unusedKey);
+        $this->assertStringContainsString('no-store', $receipt->headers->get('Cache-Control'));
+
+        $owner->orders()->where('order_number', $number)->update(['status' => 'pending']);
+        $this->fromSpa()->getJson("/api/orders/{$number}")->assertOk()
+            ->assertJsonPath('data.items.0.digital_keys', [])
+            ->assertDontSee($key);
+
+        $this->actingAs(User::factory()->create());
+        $this->fromSpa()->getJson("/api/orders/{$number}")->assertNotFound()->assertDontSee($key);
     }
 
     private function makeOffer(int $stock, string $price, string $currency = 'GBP')

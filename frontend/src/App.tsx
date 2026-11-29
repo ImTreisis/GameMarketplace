@@ -90,7 +90,9 @@ function HomePage() {
 function App() {
   if (window.location.pathname === '/login') return <AuthPage mode="login" />
   if (window.location.pathname === '/register') return <AuthPage mode="register" />
-  if (window.location.pathname === '/account') return <AccountPage />
+  if (/^\/account\/?$/.test(window.location.pathname)) return <AccountPage />
+  const receiptMatch = window.location.pathname.match(/^\/account\/orders\/([^/]+)\/?$/)
+  if (receiptMatch) return <AccountPage orderNumber={receiptMatch[1]} />
   if (window.location.pathname === '/cart') return <CartPage />
   if (window.location.pathname === '/checkout') return <CheckoutPage />
   const productMatch = window.location.pathname.match(/^\/products\/([^/]+)\/?$/)
