@@ -83,6 +83,8 @@ Vite writes the production frontend to `frontend/dist`. For a local build previe
 
 When hosting the build, serve the frontend and Laravel endpoints under the same HTTPS origin. Forward `/api/*` and `/sanctum/*` to Laravel's `public` entry point and serve the frontend's `index.html` for client routes such as `/account/orders/{orderNumber}`. Set `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL`, `SANCTUM_STATEFUL_DOMAINS`, and `SESSION_SECURE_COOKIE=true` in the deployment environment. After installing the backend dependencies and migrating the deployment database, run `php artisan optimize` to cache configuration, events, routes, and views.
 
+On Render, use the Docker runtime, set the root directory to `backend`, and leave **Docker Command** blank to use the image's startup script. Set `DB_CONNECTION=pgsql` and paste the Render Postgres Internal Database URL into `DB_URL`. For a free web service, set `RUN_MIGRATIONS=true` in Render's Environment page. Set `SEED_DEMO_DATA=true` for the first deploy if you want the demo catalogue, then remove it. The script seeds only marketplace data. On a paid web service, use the pre-deploy command `php artisan migrate --force` and leave `RUN_MIGRATIONS` unset.
+
 See the learning log for implementation notes and the final verification results.
 
 ## Project notes

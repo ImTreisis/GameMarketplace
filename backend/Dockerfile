@@ -24,4 +24,5 @@ RUN a2enmod rewrite \
 
 EXPOSE 10000
 
-CMD ["apache2-foreground"]
+COPY --chmod=755 docker/start.sh /usr/local/bin/pixelvault-start
+CMD ["/usr/local/bin/pixelvault-start"]
