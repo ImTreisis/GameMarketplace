@@ -246,3 +246,39 @@ Build product detail pages and display all available seller offers for each prod
 ### Next milestone
 
 Connect the selected seller offer to a persistent cart for the signed-in user.
+
+## Milestone 7 — Persistent shopping cart
+
+### Files and responsibilities
+
+- `backend/app/Http/Controllers/Api/CartController.php` reads and changes the signed-in user's cart, verifies offers and stock, and calculates current line and currency subtotal values.
+- `backend/routes/api.php` adds authenticated cart read, add, quantity update, and remove endpoints.
+- `frontend/src/services/api.ts` shares credentialed, CSRF-protected JSON requests between account and cart actions. `services/cart.ts` and `types/cart.ts` define the cart API and response shape.
+- `frontend/src/components/AddToCartButton.tsx` adds the selected offer from cards and product detail pages, sending guests to sign-in and returning them to their page afterward.
+- `frontend/src/components/CartPage.tsx` presents items, seller and region, quantity controls, current totals, and unavailable-stock notices.
+- `backend/tests/Feature/CartApiTest.php` verifies persistence, price calculations, quantity changes, removal, authentication, user isolation, and stock checks.
+
+### How the cart works
+
+1. A signed-in customer selects an offer and React sends its `seller_offer_id` and quantity to Laravel.
+2. Laravel scopes the request to the user's cart, reloads the offer and available digital keys from PostgreSQL, and rejects unavailable or over-stock quantities.
+3. PostgreSQL stores the selected offer and quantity in `cart_items`. Its unique constraint ensures a cart has only one line for an offer; repeat adds increase that line's quantity.
+4. When the cart is opened, Laravel loads current product, seller, region, price, and stock details and calculates line totals and subtotals. The browser displays those values but does not provide prices to the server.
+5. Cart rows persist between visits because they are connected to the account in PostgreSQL. Adding an item does not reserve its keys; checkout must check stock again.
+
+### What to be able to explain
+
+- A foreign key ties each cart to an account and each cart line to one seller offer. Unique constraints prevent duplicate carts and duplicate offer lines.
+- The frontend sends an offer ID and quantity, while Laravel looks up price and stock itself. This prevents browser edits from changing the amount charged.
+- A cart is not an inventory reservation. Another purchase can consume stock while an item is in the cart, so checkout must check available keys again inside a transaction.
+- Cart line IDs are scoped through the current user's cart. Knowing another user's ID does not grant permission to edit or remove it.
+- Money stays in decimal database columns and is summarized separately by currency, so unlike currencies are never added together.
+
+### Verification
+
+- `php artisan test`: 20 tests passed with 127 assertions, including cart persistence, repeated add, server-calculated totals, stock limits, quantity changes, removal, unauthenticated access, and cross-user isolation.
+- `npm run build` and `vendor/bin/pint --test` passed.
+
+### Next milestone
+
+Build the simulated checkout flow, create orders transactionally, and assign demo digital keys.

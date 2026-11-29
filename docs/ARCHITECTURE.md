@@ -39,7 +39,9 @@ The first end-to-end request is `GET /api/health`. React fetches it, Vite proxie
 
 ## Authentication and protected actions
 
-The React app and Laravel API use Sanctum's first-party SPA mode. Laravel issues an HTTP-only session cookie and CSRF cookie; Vite proxies both `/api` and `/sanctum` to Laravel, and React sends credentials with auth requests. Laravel middleware protects the account endpoint and future cart, checkout, and order routes. Registration validates and normalizes email addresses, hashes passwords, and starts a session; login regenerates the session ID, while logout invalidates the session and rotates its CSRF token. Passwords and session identifiers are never stored in browser local storage or returned by the API. No payment details are collected; checkout is simulated.
+The React app and Laravel API use Sanctum's first-party SPA mode. Laravel issues an HTTP-only session cookie and CSRF cookie; Vite proxies both `/api` and `/sanctum` to Laravel, and React sends credentials with auth requests. Laravel middleware protects account, cart, checkout, and order routes. Registration validates and normalizes email addresses, hashes passwords, and starts a session; login regenerates the session ID, while logout invalidates the session and rotates its CSRF token. Passwords and session identifiers are never stored in browser local storage or returned by the API. No payment details are collected; checkout is simulated.
+
+The cart is stored in PostgreSQL: each user has at most one `carts` row, and each selected seller offer has one `cart_items` row per cart. The foreign key and unique constraint enforce these relationships. `CartController` scopes every line lookup through the authenticated user's cart, checks offer and stock availability, and returns current price snapshots and totals computed on the backend. The cart does not reserve digital keys; checkout will recheck stock and price inside its transaction.
 
 ## Checkout consistency
 
@@ -53,4 +55,4 @@ Search combines case-insensitive substring matching, PostgreSQL `pg_trgm` simila
 
 ## Product detail and seller offers
 
-Product cards link to `/products/{slug}`. `ProductDetailController` returns product information from `GET /api/products/{slug}` and seller listings from `GET /api/products/{slug}/offers`. The offer query excludes inactive offers, inactive sellers, and offers whose digital keys have all been assigned. The API sorts the remaining offers by price so the page can select the lowest price by default. Selecting another radio option updates the visible selected-offer summary in React; later milestones connect that selection to the cart.
+Product cards link to `/products/{slug}`. `ProductDetailController` returns product information from `GET /api/products/{slug}` and seller listings from `GET /api/products/{slug}/offers`. The offer query excludes inactive offers, inactive sellers, and offers whose digital keys have all been assigned. The API sorts the remaining offers by price so the page can select the lowest price by default. Selecting another radio option updates the visible selected-offer summary in React, and the add-to-cart action submits that offer ID to the protected cart API. The server reloads its current price and available stock rather than trusting browser values.

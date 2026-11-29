@@ -5,6 +5,7 @@ import { fetchHomepage } from '../services/homepage'
 import { fetchProductPage } from '../services/products'
 import type { HomepageData } from '../types/homepage'
 import type { ProductDetail, SellerOffer } from '../types/product'
+import AddToCartButton from './AddToCartButton'
 
 type ProductPageProps = {
   slug: string
@@ -144,6 +145,7 @@ function ProductPage({ slug }: ProductPageProps) {
                     <p>{selectedOffer.region.name} · Digital delivery</p>
                     <strong className="selected-offer-price">{formatPrice(selectedOffer.price, selectedOffer.currency)}</strong>
                     <span className="stock-line"><span className="stock-dot" /> {selectedOffer.available_keys} keys available</span>
+                    <AddToCartButton className="selected-offer-add" offerId={selectedOffer.id} disabled={selectedOffer.available_keys < 1} />
                   </>
                 ) : (
                   <>

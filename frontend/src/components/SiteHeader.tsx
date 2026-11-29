@@ -24,7 +24,7 @@ function SiteHeader({ announcement, platforms, categories }: SiteHeaderProps) {
           <div className="header-shortcuts" aria-label="Account and shopping tools">
             <a className="shortcut" href="/account"><span aria-hidden="true">♙</span><small>Account</small></a>
             <span className="shortcut"><span aria-hidden="true">♡</span><small>Wishlist</small></span>
-            <span className="shortcut"><span aria-hidden="true">▣</span><small>Basket</small></span>
+            <a className="shortcut" href="/cart" aria-label="Shopping cart"><span aria-hidden="true">▣</span><small>Cart</small></a>
           </div>
         </div>
         <PlatformNavigation platforms={platforms} categories={categories} />
