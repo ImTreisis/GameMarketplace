@@ -59,6 +59,8 @@ Never put credentials in tracked files. `backend/.env.example` lists required da
 
 ## Try the demo
 
+The **Top Trending Games** section uses a snapshot of [Steam's UK Top Sellers chart](https://store.steampowered.com/charts/topselling/GB) from 29 November 2026. The rankings are a point-in-time snapshot, and the displayed GBP prices and delivered keys are sample data.
+
 1. Search for a game and open its product page. Select a seller offer and add it to your cart.
 2. Create an account or sign in when prompted. Use the cart to review quantities and open checkout.
 3. Choose **Place simulated order**. The confirmation shows the sample digital keys.

@@ -62,46 +62,6 @@ class MarketplaceSeeder extends Seeder
 
         $productData = [
             [
-                'name' => 'Starfall Expedition', 'slug' => 'starfall-expedition', 'category' => 'games',
-                'description' => 'Explore a distant frontier, build a crew, and chart a route through an unknown star system.',
-                'image_url' => 'https://placehold.co/600x900/272343/FFFFFF?text=Starfall%20Expedition',
-                'rating' => 4.80, 'rating_count' => 1840, 'popularity_score' => 98,
-                'release_date' => '2026-10-14', 'is_preorder' => false,
-                'platforms' => ['pc', 'playstation-5', 'xbox-series'],
-            ],
-            [
-                'name' => 'Phantom Circuit', 'slug' => 'phantom-circuit', 'category' => 'games',
-                'description' => 'Race through a neon city where every shortcut carries a risk.',
-                'image_url' => 'https://placehold.co/600x900/292045/FFFFFF?text=Phantom%20Circuit',
-                'rating' => 4.55, 'rating_count' => 972, 'popularity_score' => 91,
-                'release_date' => '2026-08-20', 'is_preorder' => false,
-                'platforms' => ['pc', 'playstation-5'],
-            ],
-            [
-                'name' => 'Club Architect 2027', 'slug' => 'club-architect-2027', 'category' => 'games',
-                'description' => 'Build a football club from the training ground to the top division.',
-                'image_url' => 'https://placehold.co/600x900/242946/FFFFFF?text=Club%20Architect%202027',
-                'rating' => 4.62, 'rating_count' => 731, 'popularity_score' => 87,
-                'release_date' => '2026-11-12', 'is_preorder' => false,
-                'platforms' => ['pc'],
-            ],
-            [
-                'name' => 'Driftline Legends', 'slug' => 'driftline-legends', 'category' => 'games',
-                'description' => 'Tune a garage of street cars and compete in night races across the coast.',
-                'image_url' => 'https://placehold.co/600x900/33203F/FFFFFF?text=Driftline%20Legends',
-                'rating' => 4.31, 'rating_count' => 612, 'popularity_score' => 79,
-                'release_date' => '2026-05-08', 'is_preorder' => false,
-                'platforms' => ['pc', 'playstation-5', 'xbox-series'],
-            ],
-            [
-                'name' => 'Voidfront: First Light', 'slug' => 'voidfront-first-light', 'category' => 'games',
-                'description' => 'Lead a small exploration crew into a newly discovered region of space.',
-                'image_url' => 'https://placehold.co/600x900/202745/FFFFFF?text=Voidfront%20First%20Light',
-                'rating' => 4.40, 'rating_count' => 98, 'popularity_score' => 75,
-                'release_date' => '2027-04-30', 'is_preorder' => true,
-                'platforms' => ['pc', 'playstation-5'],
-            ],
-            [
                 'name' => 'PixelVault Gift Card £25', 'slug' => 'pixelvault-gift-card-25', 'category' => 'gift-cards',
                 'description' => 'A digital £25 balance for the PixelVault demo marketplace.',
                 'image_url' => 'https://placehold.co/600x900/322045/FFFFFF?text=Gift%20Card%20%C2%A325',
@@ -155,15 +115,6 @@ class MarketplaceSeeder extends Seeder
         }
 
         $offerData = [
-            ['product' => 'starfall-expedition', 'seller' => 'pixelvault-direct', 'region' => 'GLOBAL', 'price' => '49.99', 'original' => '59.99'],
-            ['product' => 'starfall-expedition', 'seller' => 'northstar-keys', 'region' => 'GLOBAL', 'price' => '47.49', 'original' => '59.99'],
-            ['product' => 'starfall-expedition', 'seller' => 'gamegrid', 'region' => 'GB', 'price' => '45.99', 'original' => '54.99'],
-            ['product' => 'phantom-circuit', 'seller' => 'pixelvault-direct', 'region' => 'GLOBAL', 'price' => '36.99', 'original' => '44.99'],
-            ['product' => 'phantom-circuit', 'seller' => 'northstar-keys', 'region' => 'EU', 'price' => '34.49', 'original' => '44.99'],
-            ['product' => 'club-architect-2027', 'seller' => 'pixelvault-direct', 'region' => 'GB', 'price' => '32.99', 'original' => '39.99'],
-            ['product' => 'club-architect-2027', 'seller' => 'gamegrid', 'region' => 'GB', 'price' => '30.99', 'original' => '39.99'],
-            ['product' => 'driftline-legends', 'seller' => 'northstar-keys', 'region' => 'GLOBAL', 'price' => '28.99', 'original' => '34.99'],
-            ['product' => 'voidfront-first-light', 'seller' => 'pixelvault-direct', 'region' => 'GLOBAL', 'price' => '54.99', 'original' => '59.99'],
             ['product' => 'pixelvault-gift-card-25', 'seller' => 'pixelvault-direct', 'region' => 'GB', 'price' => '25.00', 'original' => null],
             ['product' => 'pixelvault-gift-card-50', 'seller' => 'pixelvault-direct', 'region' => 'GB', 'price' => '50.00', 'original' => null],
             ['product' => 'pixelvault-gift-card-50', 'seller' => 'northstar-keys', 'region' => 'GLOBAL', 'price' => '48.99', 'original' => '50.00'],
@@ -171,7 +122,7 @@ class MarketplaceSeeder extends Seeder
             ['product' => 'cloud-play-premium-1-month', 'seller' => 'gamegrid', 'region' => 'EU', 'price' => '8.49', 'original' => '9.99'],
         ];
 
-        foreach ($offerData as $offerIndex => $attributes) {
+        foreach ($offerData as $attributes) {
             $offer = SellerOffer::updateOrCreate(
                 [
                     'product_id' => $products[$attributes['product']]->id,
@@ -199,7 +150,6 @@ class MarketplaceSeeder extends Seeder
 
         $sectionData = [
             ['slug' => 'featured', 'section_type' => 'hero_carousel', 'title' => 'Featured Promotions', 'sort_order' => 1, 'item_limit' => 5],
-            ['slug' => 'best-sellers', 'section_type' => 'best_sellers', 'title' => 'Best Sellers', 'sort_order' => 2, 'item_limit' => 8],
             ['slug' => 'latest-games', 'section_type' => 'latest_games', 'title' => 'Latest Games', 'sort_order' => 3, 'item_limit' => 8],
             ['slug' => 'special-deals', 'section_type' => 'deals', 'title' => 'Special Deals', 'sort_order' => 4, 'item_limit' => 8],
             ['slug' => 'gift-cards', 'section_type' => 'gift_cards', 'title' => 'Gift Cards', 'sort_order' => 5, 'item_limit' => 8],
@@ -217,20 +167,7 @@ class MarketplaceSeeder extends Seeder
             return [$section->slug => $section];
         });
 
-        $sections['recommended']->products()->sync([
-            $products['starfall-expedition']->id => ['position' => 1],
-            $products['driftline-legends']->id => ['position' => 2],
-        ]);
-
         foreach ([
-            [
-                'slug' => 'frontier-week',
-                'headline' => 'Find your next frontier',
-                'subheading' => 'Explore this week’s featured digital adventures.',
-                'image_url' => 'https://placehold.co/1400x420/302249/FFFFFF?text=Frontier%20Week',
-                'target_url' => '#section-best-sellers',
-                'sort_order' => 1,
-            ],
             [
                 'slug' => 'wallet-top-ups',
                 'headline' => 'A little more playtime',
@@ -250,5 +187,7 @@ class MarketplaceSeeder extends Seeder
                 ],
             );
         }
+
+        $this->call(TrendingGamesSeeder::class);
     }
 }

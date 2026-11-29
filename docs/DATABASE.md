@@ -30,9 +30,9 @@ Region availability can differ between sellers. For example, one seller can offe
 
 ## Relationships, using the seeded data
 
-- **One-to-many:** `Games` has many products, including `Starfall Expedition`; each product belongs to one category.
-- **Many-to-many:** `Starfall Expedition` is available on PC, PlayStation 5, and Xbox Series X|S. Each pairing is a row in `product_platform`.
-- **One-to-many:** `Starfall Expedition` has offers from PixelVault Direct, Northstar Keys, and GameGrid. Each offer belongs to one seller and one region and stores its own price.
+- **One-to-many:** `Games` has many products, including `Cyberpunk 2077`. Each product belongs to one category.
+- **Many-to-many:** The Steam chart snapshot links each selected game to PC. The `product_platform` table supports multiple platform rows per product.
+- **One-to-many:** `Cyberpunk 2077` has demo offers from PixelVault Direct and GameGrid. Each offer belongs to one seller and one region and stores its own price.
 - **One-to-many:** a user's cart has cart items; each cart item points to the selected seller offer.
 - **One-to-many:** a user has orders, and each order has order items. An order item stores purchase-time name and price snapshots so later catalog edits do not change order history.
 - **Digital key inventory:** an unassigned `digital_keys` row is available stock. Assigning it sets its one `order_item_id`; the row cannot be assigned to two order items. Checkout will also lock inventory rows inside a transaction to avoid concurrent sales.
@@ -50,7 +50,7 @@ Region availability can differ between sellers. For example, one seller can offe
 
 ## Seed data
 
-`MarketplaceSeeder` creates three categories, four platforms, four regions, three sellers, nine original placeholder products, fourteen seller offers, twenty-eight unique demo keys, eight homepage sections, and two active banners. `ProductFactory` and `CategoryFactory` make additional temporary test records.
+`MarketplaceSeeder` installs the sample gift cards, memberships, and homepage configuration. It also calls `TrendingGamesSeeder`, which loads the eight highest-ranked paid base games in the [Steam UK Top Sellers snapshot](https://store.steampowered.com/charts/topselling/GB) captured on 29 November 2026. Each game starts with two demo GBP offers. The homepage section uses the original chart positions. Retired placeholder products stay in the database for purchases that reference their offers.
 
 Run the schema and sample content with:
 
@@ -58,3 +58,5 @@ Run the schema and sample content with:
 cd backend
 php artisan migrate --seed
 ```
+
+To apply the game snapshot to an existing development database, run `php artisan db:seed --class=TrendingGamesSeeder` from `backend`. The snapshot file defines the chart positions and initial demo prices. Rerunning the seeder preserves existing offer prices and key assignments.

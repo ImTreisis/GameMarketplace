@@ -8,7 +8,7 @@ function AnnouncementBar({ message }: AnnouncementBarProps) {
   return (
     <div className="announcement-bar">
       <span>{message}</span>
-      <a href="#section-best-sellers">Explore offers <span aria-hidden="true">→</span></a>
+      <a href="/#section-best-sellers">Explore offers <span aria-hidden="true">→</span></a>
     </div>
   )
 }
