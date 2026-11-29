@@ -1,0 +1,14 @@
+.git
+**/.env*
+**/auth.json
+node_modules/
+vendor/
+storage/
+bootstrap/cache/*.php
+database/*.sqlite*
+public/build/
+public/hot
+public/storage
+tests/
+phpunit.xml
+.phpunit*
