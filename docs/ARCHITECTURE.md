@@ -45,7 +45,7 @@ The cart is stored in PostgreSQL: each user has at most one `carts` row, and eac
 
 ## Checkout consistency
 
-Checkout will load the signed-in user's cart, recalculate totals from current database offer prices, and reserve available keys while creating order records inside a database transaction. A key is marked sold in the same transaction as its order item. If any step fails, the transaction rolls back so a key cannot be delivered twice or attached to a partial order.
+Simulated checkout loads the signed-in user's cart, recalculates totals from current database offer prices, and locks the required available keys while creating orders inside a database transaction. A key is assigned in the same transaction as its order item. If any line has insufficient stock or any other step fails, the transaction rolls back so the cart remains available and a key cannot be delivered twice or attached to a partial order. Currency totals are never combined: checkout creates one order per currency present in the cart. The simulated action collects no card or payment information.
 
 ## Search
 

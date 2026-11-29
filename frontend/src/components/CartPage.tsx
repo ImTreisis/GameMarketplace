@@ -136,7 +136,9 @@ function CartPage() {
               )) : <p className="cart-zero-total">Your subtotal is £0.00</p>}
               <p className="cart-delivery-note">Digital delivery · No delivery fee</p>
               {unavailableCount > 0 && <p className="cart-stock-warning">Resolve unavailable items before checkout.</p>}
-              <button className="cart-checkout" disabled title="Checkout is the next milestone." type="button">Checkout · coming next</button>
+              {unavailableCount > 0
+                ? <button className="cart-checkout" disabled title="Resolve stock warnings before checkout." type="button">Proceed to checkout</button>
+                : <a className="cart-checkout" href="/checkout">Proceed to checkout</a>}
               <a className="cart-continue" href="/store">Continue shopping</a>
             </aside>
           </div>

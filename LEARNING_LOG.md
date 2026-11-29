@@ -282,3 +282,40 @@ Connect the selected seller offer to a persistent cart for the signed-in user.
 ### Next milestone
 
 Build the simulated checkout flow, create orders transactionally, and assign demo digital keys.
+
+## Milestone 8 — Simulated checkout and digital delivery
+
+### Files and responsibilities
+
+- `backend/app/Http/Controllers/Api/CheckoutController.php` rechecks current prices and active listings, locks available keys, groups orders by currency, writes order snapshots, assigns keys, and clears the cart inside a transaction.
+- `backend/database/migrations/2026_11_29_120000_add_currency_to_orders_table.php` adds an order currency code so separate currency totals are not combined.
+- `backend/app/Models/Order.php` allows the currency snapshot to be saved.
+- `backend/routes/api.php` adds the authenticated simulated checkout endpoint.
+- `frontend/src/components/CheckoutPage.tsx` reviews cart lines and totals, submits the demo order, and displays order numbers and delivered sample keys.
+- `frontend/src/services/checkout.ts` and `frontend/src/types/order.ts` define the checkout request and confirmation shape. `ProductCard.tsx` adds a Buy action that goes through the cart and checkout.
+- `backend/tests/Feature/CheckoutApiTest.php` covers the successful delivery flow, multi-currency order totals, authentication, empty carts, and rollback on missing stock.
+
+### How simulated checkout works
+
+1. The signed-in user reviews the cart and confirms a simulated purchase. React sends no price, total, card number, or payment credentials.
+2. Laravel starts a database transaction, locks the cart, reloads and locks the current seller offers, and locks the exact unassigned digital keys needed for each line.
+3. If any offer is inactive or there are too few keys, Laravel returns a validation error. PostgreSQL rolls the transaction back, preserving the cart and all keys.
+4. If every line is available, Laravel calculates totals from current database prices, creates paid demo order records with product/seller/price snapshots, assigns keys to order items, and removes cart lines in the same transaction.
+5. The confirmation response is shown to the signed-in buyer and includes order numbers and the delivered sample key strings. Mixed currencies create separate orders so amounts remain correctly denominated.
+
+### What to be able to explain
+
+- A database transaction makes checkout all-or-nothing: order rows, key assignments, and cart removal either all commit or all roll back.
+- `SELECT ... FOR UPDATE` locks the inventory rows so simultaneous checkouts cannot both assign the same digital key.
+- Checkout reads price and stock from PostgreSQL at purchase time. It does not trust totals sent by browser code or rely on the earlier cart summary.
+- Order items save product name, seller name, and unit price snapshots. Later catalogue edits therefore do not rewrite past receipts.
+- The checkout is simulated: the “paid” state is a demo status, and the application does not request or store real payment data.
+
+### Verification
+
+- `php artisan test`: 23 tests passed with 157 assertions, including checkout totals, order and item creation, key assignment, cart clearing, and transaction rollback when stock changes after adding an item.
+- Applied and verified the order-currency migration. `npm run build` and `vendor/bin/pint --test` passed.
+
+### Next milestone
+
+Build the account dashboard with order history and access to previously delivered keys.

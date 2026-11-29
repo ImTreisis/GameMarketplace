@@ -17,7 +17,7 @@ Laravel's starter migrations also create `users`, `password_reset_tokens`, `sess
 | `seller_offers` | One seller's price for a product in one region | Belongs to one product, seller, and region; one combination per product/seller/region |
 | `carts` | One active cart per user | `user_id` is unique; belongs to one user |
 | `cart_items` | Selected offer and quantity in a cart | Duplicate offer lines in one cart are prevented by a unique constraint |
-| `orders` | Owner, order number, status, total, and order/payment dates | One user has many orders |
+| `orders` | Owner, order number, status, currency, total, and order/payment dates | One user has many orders; each order total is denominated in its stored currency |
 | `order_items` | Purchased offer and snapshots of product name, seller name, unit price, and quantity | Belongs to one order and one seller offer; can receive multiple keys when quantity is greater than one |
 | `digital_keys` | Unique dummy key and optional order-item assignment | Belongs to one seller offer; `order_item_id = null` means available |
 | `homepage_sections` | Section type, title, enabled state, order, and item limit | Backend uses the section type to choose the appropriate query |
@@ -45,6 +45,7 @@ Region availability can differ between sellers. For example, one seller can offe
 - Deleting a product, seller, or region that has active offers is restricted. Cart entries cascade when a cart is removed; product/platform and section/product links cascade when either side is removed.
 - A discount is derived from `original_price` and `price`; it is not stored as a second potentially inconsistent percentage.
 - Available stock is counted from unassigned digital-key rows instead of a separate counter that could drift out of sync.
+- Checkout locks unassigned keys and assigns them to order items in the same transaction that creates the order, preventing duplicate delivery and partial orders.
 - `php artisan db:seed` is safe to rerun: reference records and products are upserted, demo keys are inserted once, and the curated section list is synchronized.
 
 ## Seed data

@@ -9,6 +9,7 @@ import { fetchHomepage } from './services/homepage'
 import AccountPage from './components/AccountPage'
 import AuthPage from './components/AuthPage'
 import CartPage from './components/CartPage'
+import CheckoutPage from './components/CheckoutPage'
 import type { HomepageData, HomepageBanner, MarketplaceProduct } from './types/homepage'
 
 function HomePage() {
@@ -91,6 +92,7 @@ function App() {
   if (window.location.pathname === '/register') return <AuthPage mode="register" />
   if (window.location.pathname === '/account') return <AccountPage />
   if (window.location.pathname === '/cart') return <CartPage />
+  if (window.location.pathname === '/checkout') return <CheckoutPage />
   const productMatch = window.location.pathname.match(/^\/products\/([^/]+)\/?$/)
 
   if (productMatch) return <ProductPage key={productMatch[1]} slug={decodeURIComponent(productMatch[1])} />

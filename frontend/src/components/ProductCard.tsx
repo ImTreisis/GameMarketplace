@@ -1,5 +1,6 @@
 import type { MarketplaceProduct } from '../types/homepage'
 import AddToCartButton from './AddToCartButton'
+import BuyNowButton from './BuyNowButton'
 
 type ProductCardProps = {
   product: MarketplaceProduct
@@ -50,7 +51,7 @@ function ProductCard({ product }: ProductCardProps) {
         <div className="stock-line"><span className="stock-dot" /> Digital delivery · In stock</div>
         <div className="product-actions">
           <AddToCartButton className="card-add-button" offerId={product.offer.id} disabled={product.offer.available_keys < 1} />
-          <button className="buy-button" disabled title="Checkout arrives in a later milestone." type="button">BUY</button>
+          <BuyNowButton className="buy-button" offerId={product.offer.id} />
         </div>
       </div>
     </article>

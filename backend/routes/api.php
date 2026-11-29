@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CartController;
+use App\Http\Controllers\Api\CheckoutController;
 use App\Http\Controllers\Api\HomepageController;
 use App\Http\Controllers\Api\ProductCatalogController;
 use App\Http\Controllers\Api\ProductDetailController;
@@ -27,6 +28,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::post('/cart/items', [CartController::class, 'store']);
     Route::patch('/cart/items/{item}', [CartController::class, 'update']);
     Route::delete('/cart/items/{item}', [CartController::class, 'destroy']);
+    Route::post('/checkout/simulate', [CheckoutController::class, 'simulate']);
 });
 
 Route::get('/health', function () {
