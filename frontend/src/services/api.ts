@@ -46,6 +46,10 @@ export async function apiRequest<T>(
   })
 
   if (!response.ok) {
+    if (response.status >= 500) {
+      throw new ApiRequestError('The marketplace is temporarily unavailable. Please try again.', response.status)
+    }
+
     const payload = await response.json().catch(() => ({})) as {
       message?: string
       errors?: Record<string, string[]>

@@ -1,7 +1,7 @@
 function SiteFooter() {
   return (
     <footer className="site-footer">
-      <a className="brand footer-brand" href="#home">
+      <a className="brand footer-brand" href="/" aria-label="PixelVault home">
         <span className="brand-mark" aria-hidden="true">P</span>
         <span className="brand-word">PIXEL<span>VAULT</span></span>
       </a>

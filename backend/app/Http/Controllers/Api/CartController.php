@@ -53,30 +53,46 @@ class CartController extends Controller
         return response()->json($this->cartData($cart->fresh()), 201);
     }
 
-    public function update(Request $request, int $item): JsonResponse
+    public function update(Request $request, string $item): JsonResponse
     {
         $validated = $request->validate(['quantity' => ['required', 'integer', 'min:1', 'max:99']]);
-        $cart = $request->user()->cart()->firstOrFail();
-        $cartItem = $cart->items()->findOrFail($item);
-        $offer = $this->findPurchasableOffer($cartItem->seller_offer_id);
+        $cart = DB::transaction(function () use ($request, $item, $validated): Cart {
+            $cart = $request->user()->cart()->lockForUpdate()->firstOrFail();
+            $cartItem = $this->findCartItem($cart, $item);
+            $offer = $this->findPurchasableOffer($cartItem->seller_offer_id);
 
-        if ($validated['quantity'] > $offer->available_keys_count) {
-            throw ValidationException::withMessages([
-                'quantity' => ['The requested quantity exceeds the current available stock.'],
-            ]);
-        }
+            if ($validated['quantity'] > $offer->available_keys_count) {
+                throw ValidationException::withMessages([
+                    'quantity' => ['The requested quantity exceeds the current available stock.'],
+                ]);
+            }
 
-        $cartItem->update(['quantity' => $validated['quantity']]);
+            $cartItem->update(['quantity' => $validated['quantity']]);
 
-        return response()->json($this->cartData($cart->fresh()));
+            return $cart;
+        });
+
+        return response()->json($this->cartData($cart));
     }
 
-    public function destroy(Request $request, int $item): JsonResponse
+    public function destroy(Request $request, string $item): JsonResponse
     {
-        $cart = $request->user()->cart()->firstOrFail();
-        $cart->items()->findOrFail($item)->delete();
+        $cart = DB::transaction(function () use ($request, $item): Cart {
+            $cart = $request->user()->cart()->lockForUpdate()->firstOrFail();
+            $this->findCartItem($cart, $item)->delete();
 
-        return response()->json($this->cartData($cart->fresh()));
+            return $cart;
+        });
+
+        return response()->json($this->cartData($cart));
+    }
+
+    private function findCartItem(Cart $cart, string $item): CartItem
+    {
+        $itemId = filter_var($item, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        abort_if($itemId === false, 404);
+
+        return $cart->items()->findOrFail($itemId);
     }
 
     private function findPurchasableOffer(int $offerId): SellerOffer
@@ -117,8 +133,8 @@ class CartController extends Controller
             $offer = $item->sellerOffer;
             $product = $offer->product;
             $seller = $offer->seller;
-            $availableQuantity = (int) $offer->available_keys_count;
-            $isAvailable = $offer->is_active && $product->is_active && $seller->is_active && $availableQuantity >= $item->quantity;
+            $canSell = $offer->is_active && $product->is_active && $seller->is_active;
+            $availableQuantity = $canSell ? (int) $offer->available_keys_count : 0;
             $currency = $offer->currency;
             $lineTotal = $this->formatMoney($this->moneyInMinorUnits($offer->price) * $item->quantity);
             $totals[$currency] = $this->formatMoney(
@@ -132,7 +148,7 @@ class CartController extends Controller
                 'seller_offer_id' => $offer->id,
                 'quantity' => $item->quantity,
                 'available_quantity' => $availableQuantity,
-                'is_available' => $isAvailable,
+                'is_available' => $availableQuantity >= $item->quantity,
                 'unit_price' => $offer->price,
                 'line_total' => $lineTotal,
                 'currency' => $currency,

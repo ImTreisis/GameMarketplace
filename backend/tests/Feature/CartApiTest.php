@@ -94,6 +94,44 @@ class CartApiTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('seller_offer_id');
     }
 
+    public function test_invalid_cart_inputs_return_client_errors(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $this->fromSpa()->getJson('/api/cart')->assertOk();
+
+        $this->fromSpa()->postJson('/api/cart/items', ['seller_offer_id' => 'invalid', 'quantity' => 0])
+            ->assertUnprocessable()->assertJsonValidationErrors(['seller_offer_id', 'quantity']);
+
+        foreach (['invalid', '999999999999999999999'] as $item) {
+            $this->fromSpa()->patchJson("/api/cart/items/{$item}", ['quantity' => 1])->assertNotFound();
+            $this->fromSpa()->deleteJson("/api/cart/items/{$item}")->assertNotFound();
+        }
+    }
+
+    public function test_cart_reports_stock_drops_and_allows_recovery(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $offer = $this->makeOffer(stock: 3);
+        $itemId = $this->fromSpa()->postJson('/api/cart/items', ['seller_offer_id' => $offer->id, 'quantity' => 3])
+            ->assertCreated()->json('data.0.id');
+
+        $keys = $offer->digitalKeys()->orderBy('id')->pluck('id');
+        $offer->digitalKeys()->whereIn('id', $keys->skip(1))->delete();
+
+        $this->fromSpa()->getJson('/api/cart')->assertOk()
+            ->assertJsonPath('data.0.available_quantity', 1)
+            ->assertJsonPath('data.0.is_available', false);
+        $this->fromSpa()->patchJson("/api/cart/items/{$itemId}", ['quantity' => 1])->assertOk()
+            ->assertJsonPath('data.0.is_available', true);
+
+        $offer->update(['is_active' => false]);
+        $this->fromSpa()->getJson('/api/cart')->assertOk()
+            ->assertJsonPath('data.0.available_quantity', 0)
+            ->assertJsonPath('data.0.is_available', false);
+        $this->fromSpa()->deleteJson("/api/cart/items/{$itemId}")->assertOk()
+            ->assertJsonPath('meta.item_count', 0);
+    }
+
     private function makeOffer(int $stock, string $price = '19.99')
     {
         $suffix = Str::lower(Str::random(10));

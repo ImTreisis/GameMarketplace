@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import SiteFooter from './SiteFooter'
 import SiteHeader from './SiteHeader'
 import { ApiRequestError } from '../services/api'
@@ -15,13 +15,8 @@ function CartPage() {
   const [homepage, setHomepage] = useState<HomepageData | null>(null)
   const [cart, setCart] = useState<CartData | null>(null)
   const [error, setError] = useState('')
-  const [busyItemId, setBusyItemId] = useState<number | null>(null)
+  const [isUpdating, setIsUpdating] = useState(false)
   const [retry, setRetry] = useState(0)
-
-  const reloadCart = useCallback(async () => {
-    const nextCart = await fetchCart()
-    setCart(nextCart)
-  }, [])
 
   useEffect(() => {
     let current = true
@@ -34,28 +29,30 @@ function CartPage() {
         }
       })
       .catch((requestError: unknown) => {
+        if (!current) return
         if (requestError instanceof ApiRequestError && requestError.status === 401) {
           window.location.replace(`/login?redirect=${encodeURIComponent('/cart')}`)
           return
         }
-        if (current) setError(requestError instanceof Error ? requestError.message : 'Your cart could not be loaded.')
+        setError(requestError instanceof Error ? requestError.message : 'Your cart could not be loaded.')
       })
 
     return () => { current = false }
   }, [retry])
 
   async function changeItem(item: CartItem, action: 'remove' | 'decrease' | 'increase'): Promise<void> {
-    setBusyItemId(item.id)
+    if (isUpdating) return
+    setIsUpdating(true)
     setError('')
 
     try {
       if (action === 'remove' || (action === 'decrease' && item.quantity === 1)) {
-        await removeCartItem(item.id)
-        await reloadCart()
+        setCart(await removeCartItem(item.id))
       } else {
-        const quantity = action === 'increase' ? item.quantity + 1 : item.quantity - 1
-        await updateCartItem(item.id, quantity)
-        await reloadCart()
+        const quantity = action === 'increase'
+          ? item.quantity + 1
+          : Math.min(item.quantity - 1, item.available_quantity)
+        setCart(await updateCartItem(item.id, quantity))
       }
     } catch (requestError) {
       if (requestError instanceof ApiRequestError && requestError.status === 401) {
@@ -64,7 +61,7 @@ function CartPage() {
       }
       setError(requestError instanceof Error ? requestError.message : 'The cart could not be updated.')
     } finally {
-      setBusyItemId(null)
+      setIsUpdating(false)
     }
   }
 
@@ -112,15 +109,21 @@ function CartPage() {
                     <h2><a href={`/products/${encodeURIComponent(item.product.slug)}`}>{item.product.name}</a></h2>
                     <p>Sold by {item.seller.name}</p>
                     <p>{item.region.name} · Digital delivery</p>
-                    {!item.is_available && <p className="cart-stock-warning" role="status">Only {item.available_quantity} currently available. Reduce quantity or remove this item.</p>}
-                    <button className="cart-remove" disabled={busyItemId === item.id} onClick={() => changeItem(item, 'remove')} type="button">Remove</button>
+                    {!item.is_available && (
+                      <p className="cart-stock-warning" role="status">
+                        {item.available_quantity > 0
+                          ? `Only ${item.available_quantity} available. Reduce the quantity or remove this item.`
+                          : 'This offer is unavailable. Remove it to continue.'}
+                      </p>
+                    )}
+                    <button className="cart-remove" disabled={isUpdating} onClick={() => changeItem(item, 'remove')} type="button">Remove</button>
                   </div>
                   <div className="cart-item-quantity">
                     <span>Quantity</span>
                     <div className="quantity-stepper">
-                      <button aria-label={`Decrease quantity of ${item.product.name}`} disabled={busyItemId === item.id || item.quantity < 1} onClick={() => changeItem(item, 'decrease')} type="button">−</button>
+                      <button aria-label={`Decrease quantity of ${item.product.name}`} disabled={isUpdating || item.available_quantity < 1} onClick={() => changeItem(item, 'decrease')} type="button">−</button>
                       <output>{item.quantity}</output>
-                      <button aria-label={`Increase quantity of ${item.product.name}`} disabled={busyItemId === item.id || !item.is_available || item.quantity >= item.available_quantity || item.quantity >= 99} onClick={() => changeItem(item, 'increase')} type="button">+</button>
+                      <button aria-label={`Increase quantity of ${item.product.name}`} disabled={isUpdating || !item.is_available || item.quantity >= item.available_quantity || item.quantity >= 99} onClick={() => changeItem(item, 'increase')} type="button">+</button>
                     </div>
                   </div>
                   <strong className="cart-item-total">{formatPrice(item.line_total, item.currency)}</strong>
@@ -136,8 +139,8 @@ function CartPage() {
               )) : <p className="cart-zero-total">Your subtotal is £0.00</p>}
               <p className="cart-delivery-note">Digital delivery · No delivery fee</p>
               {unavailableCount > 0 && <p className="cart-stock-warning">Resolve unavailable items before checkout.</p>}
-              {unavailableCount > 0
-                ? <button className="cart-checkout" disabled title="Resolve stock warnings before checkout." type="button">Proceed to checkout</button>
+              {unavailableCount > 0 || isUpdating
+                ? <button className="cart-checkout" disabled type="button">Proceed to checkout</button>
                 : <a className="cart-checkout" href="/checkout">Proceed to checkout</a>}
               <a className="cart-continue" href="/store">Continue shopping</a>
             </aside>

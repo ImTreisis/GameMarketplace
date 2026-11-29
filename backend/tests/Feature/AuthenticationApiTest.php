@@ -61,10 +61,55 @@ class AuthenticationApiTest extends TestCase
         $this->fromSpa()->getJson('/api/user')->assertOk()->assertJsonPath('user.email', 'player@example.test');
     }
 
+    public function test_duplicate_email_with_different_case_returns_a_validation_error(): void
+    {
+        User::factory()->create(['email' => 'player@example.test']);
+
+        $this->fromSpa()->postJson('/api/register', [
+            'name' => 'Test Player',
+            'email' => 'PLAYER@example.test',
+            'password' => 'secure-password',
+            'password_confirmation' => 'secure-password',
+        ])->assertUnprocessable()->assertJsonValidationErrors('email');
+
+        $this->assertGuest();
+    }
+
+    public function test_registration_rejects_passwords_that_bcrypt_cannot_safely_hash(): void
+    {
+        foreach ([str_repeat('é', 37), "safe\0password"] as $password) {
+            $this->fromSpa()->postJson('/api/register', [
+                'name' => 'Test Player',
+                'email' => 'invalid-password@example.test',
+                'password' => $password,
+                'password_confirmation' => $password,
+            ])->assertUnprocessable()->assertJsonValidationErrors('password');
+        }
+
+        $this->assertDatabaseMissing('users', ['email' => 'invalid-password@example.test']);
+    }
+
     public function test_account_endpoint_and_logout_require_authentication(): void
     {
         $this->fromSpa()->getJson('/api/user')->assertUnauthorized();
         $this->fromSpa()->postJson('/api/logout')->assertUnauthorized();
+    }
+
+    public function test_public_authentication_writes_require_a_stateful_session(): void
+    {
+        $this->postJson('/api/register', [
+            'name' => 'Test Player',
+            'email' => 'no-session@example.test',
+            'password' => 'secure-password',
+            'password_confirmation' => 'secure-password',
+        ])->assertStatus(419);
+
+        $this->postJson('/api/login', [
+            'email' => 'no-session@example.test',
+            'password' => 'secure-password',
+        ])->assertStatus(419);
+
+        $this->assertDatabaseMissing('users', ['email' => 'no-session@example.test']);
     }
 
     public function test_logout_ends_authenticated_session(): void

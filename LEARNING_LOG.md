@@ -351,3 +351,27 @@ Build the account dashboard with order history and access to previously delivere
 ### Next milestone
 
 Check major user flows and responsive layouts, address remaining validation and error handling gaps, and prepare the final production builds and documentation.
+
+## Milestone 10 — Testing and final improvements
+
+### Files and responsibilities
+
+- `AuthController.php` requires a browser session for sign-in and registration, normalizes email before checking uniqueness, handles duplicate inserts, and validates passwords against bcrypt's byte limit.
+- `CartController.php` validates item identifiers and uses the same cart row lock for quantity updates, removals, and checkout. It reports zero sellable stock for inactive listings.
+- `CartPage.tsx` displays the cart returned by each write and lets the customer reduce a line to the available quantity in one action.
+- `CheckoutPage.tsx` keeps a guest's selected offer in the URL until it reaches the cart, and lets the customer retry a checkout load that failed. The storefront header and footer links now return to the homepage from any page.
+
+### What to be able to explain
+
+- Email normalization must run before uniqueness validation so different spellings of the same address take the same database path.
+- Cart writes and checkout share a row lock. That lets checkout finish reading and clearing a consistent cart before another request changes it.
+- React's development mode can run an effect twice. Checkout checks whether the effect is still current before adding the offer or removing the URL parameter.
+- Feature tests check the API and database rules, while a separate browser pass checks actual cookies, redirects, and layout.
+
+### Verification
+
+- Laravel passed 31 tests with 232 assertions. The additional regression tests cover missing browser sessions, case variants of duplicate emails, invalid bcrypt input, malformed cart identifiers, and stock that changes after an item is added.
+- Live requests returned `200` for API health, `401` for signed-out order history, and `419` for a checkout request missing CSRF proof.
+- The browser pass covered typo search, seller selection, registration from Buy, cart quantity changes and removal, simulated checkout, key delivery, saved receipts, sign-out, and return to the receipt after sign-in.
+- The storefront was checked at viewport widths of 1280 and 360 pixels. Cart, checkout, and receipt layouts were checked at 360 pixels. The compiled app rendered the mobile storefront and opened the saved receipt.
+- The frontend production build, Laravel Pint, and Laravel production cache generation passed. The browser pass used an isolated seeded PostgreSQL database. Its temporary data and local verification servers were removed after the checks.

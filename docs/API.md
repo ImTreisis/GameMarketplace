@@ -53,3 +53,7 @@ The first endpoint returns a small JSON object such as `{"status":"ok","applicat
 `GET /api/orders` returns up to 10 orders per page, newest first. Each entry in `data` contains the order number, status, currency, total, placement date, and purchased quantity. `meta` contains `current_page`, `last_page`, and `total`. An account without purchases gets an empty list.
 
 `GET /api/orders/{orderNumber}` returns one receipt under `data`. Its items include the saved product and seller names, unit price, quantity, and assigned demo keys for paid orders. Signed-out requests return `401`. An unknown order number or an order belonging to a different user returns `404`. Receipt responses use `Cache-Control: private, no-store`.
+
+### Validation and failure responses
+
+Registration normalizes email addresses before checking uniqueness. The default bcrypt configuration accepts passwords of at least eight characters and up to 72 bytes, with no null characters. Invalid registration or cart fields return `422`. An invalid cart item identifier or an item that does not belong to the signed-in user returns `404`. Registration and login require a browser session and return `419` if one is missing. Laravel also returns `419` when a stateful write lacks the required CSRF proof.

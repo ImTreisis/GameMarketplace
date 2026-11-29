@@ -15,7 +15,7 @@ function SiteHeader({ announcement, platforms, categories }: SiteHeaderProps) {
       <AnnouncementBar message={announcement} />
       <header className="site-header">
         <div className="header-main">
-          <a className="brand" href="#home" aria-label="PixelVault home">
+          <a className="brand" href="/" aria-label="PixelVault home">
             <span className="brand-mark" aria-hidden="true">P</span>
             <span className="brand-word">PIXEL<span>VAULT</span></span>
           </a>

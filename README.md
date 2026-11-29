@@ -1,18 +1,18 @@
 # PixelVault Marketplace
 
-PixelVault is a learning project for a digital game marketplace. It will use an original brand and temporary product content while taking visual cues from the supplied Loaded homepage reference.
+PixelVault is a digital game marketplace demo with a searchable catalogue, multiple seller offers, accounts, a persistent cart, and simulated checkout that delivers sample keys.
 
-## Planned stack
+## Stack
 
-- **Frontend:** React 19.3, TypeScript, and Vite. Node.js 22.14.0 and npm 10.9.2 are already installed.
+- **Frontend:** React, TypeScript, and Vite. The locked Vite release supports Node.js 20.19+ on the 20.x line or 22.12+ on the 22.x line and later releases.
 - **Backend:** PHP 8.3 or newer and Laravel 13, exposing a JSON REST API.
 - **Authentication:** Laravel Sanctum's cookie-based SPA authentication for the first-party React app.
 - **Database:** PostgreSQL 18, accessed by Laravel through its PostgreSQL driver.
 - **Source control:** Git, with the configured GitHub remote `origin`.
 
-The frontend will render catalog and homepage content returned by the backend. Product details, offers, prices, promotions, and homepage section ordering will be stored or derived on the backend; React will not define marketplace product lists.
+React renders products, offers, prices, promotions, and homepage sections returned by Laravel. PostgreSQL stores the marketplace data and purchase history.
 
-## Planned layout
+## Repository layout
 
 ```text
 frontend/   React + TypeScript + Vite application
@@ -53,15 +53,35 @@ npm install
 npm run dev
 ```
 
-Open the Vite URL printed in Terminal 3 (normally `http://localhost:5173`). Vite proxies `/api` requests to Laravel, and the page displays whether the API and PostgreSQL are connected. Stop the project database with `scripts/stop-postgres.ps1` when finished. Local environment files and database data are excluded from Git.
+Open the Vite URL printed in Terminal 3 (normally `http://localhost:5173`). Vite proxies `/api` and `/sanctum` requests to Laravel. Use the same browser hostname throughout a session so the browser keeps using the same cookies. The frontend's `/api/health` path checks Laravel and PostgreSQL connectivity. Stop the project database with `scripts/stop-postgres.ps1` when finished.
 
 Never put credentials in tracked files. `backend/.env.example` lists required database settings without the local password; the actual generated password remains in the ignored `backend/.env`.
 
-## Milestones
+## Try the demo
 
-The marketplace now supports browsing, accounts, carts, simulated checkout, and order history. After placing a demo order, choose **Account → Order history → View order** to reopen the receipt and retrieve its demo keys.
+1. Search for a game and open its product page. Select a seller offer and add it to your cart.
+2. Create an account or sign in when prompted. Use the cart to review quantities and open checkout.
+3. Choose **Place simulated order**. The confirmation shows the sample digital keys.
+4. Open **Account → Order history → View order** to retrieve the same keys later.
 
-See the supplied project brief and learning log for the full milestone sequence.
+## Verification and builds
+
+With the project PostgreSQL database running and migrated, run these commands from the repository root.
+
+```powershell
+cd backend
+php artisan test
+php vendor/bin/pint --test
+cd ../frontend
+npm ci
+npm run build
+```
+
+Vite writes the production frontend to `frontend/dist`. For a local build preview, start Laravel as shown above and run `npm run preview -- --host 127.0.0.1 --port 5173 --strictPort` from `frontend` in place of the development server.
+
+When hosting the build, serve the frontend and Laravel endpoints under the same HTTPS origin. Forward `/api/*` and `/sanctum/*` to Laravel's `public` entry point and serve the frontend's `index.html` for client routes such as `/account/orders/{orderNumber}`. Set `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL`, `SANCTUM_STATEFUL_DOMAINS`, and `SESSION_SECURE_COOKIE=true` in the deployment environment. After installing the backend dependencies and migrating the deployment database, run `php artisan optimize` to cache configuration, events, routes, and views.
+
+See the learning log for implementation notes and the final verification results.
 
 ## Project notes
 

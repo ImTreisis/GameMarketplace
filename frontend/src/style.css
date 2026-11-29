@@ -187,7 +187,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
   .header-shortcuts { gap: 11px; }
   .shortcut { min-width: 25px; }
   .shortcut small { display: none; }
-  .platform-navigation { overflow-x: auto; justify-content: flex-start; }
+  .platform-navigation { overflow-x: auto; justify-content: flex-start; scrollbar-width: thin; scrollbar-color: #8177a5 transparent; }
   .platform-list, .category-list { flex: 0 0 auto; }
   .category-list { border-left: 1px solid rgba(255, 255, 255, 0.17); padding-left: 15px; }
   .product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }

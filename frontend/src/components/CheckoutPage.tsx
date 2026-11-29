@@ -20,35 +20,40 @@ function CheckoutPage() {
   const [orders, setOrders] = useState<Receipt[] | null>(null)
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [retry, setRetry] = useState(0)
 
   useEffect(() => {
     let current = true
+    const returnPath = window.location.pathname + window.location.search
     const quickOffer = new URLSearchParams(window.location.search).get('add_offer')
-    const quickOfferId = quickOffer && /^\d+$/.test(quickOffer) ? Number(quickOffer) : null
-
-    if (quickOfferId) window.history.replaceState(null, '', window.location.pathname)
+    const quickOfferId = Number(quickOffer)
 
     Promise.all([fetchHomepage(), fetchCart()])
       .then(async ([home, currentCart]) => {
-        const cartWithQuickOffer = quickOfferId && !currentCart.data.some((item) => item.seller_offer_id === quickOfferId)
+        if (!current) return
+
+        const hasQuickOffer = Number.isSafeInteger(quickOfferId) && quickOfferId > 0
+        const cartWithQuickOffer = hasQuickOffer && !currentCart.data.some((item) => item.seller_offer_id === quickOfferId)
           ? await addCartItem(quickOfferId)
           : currentCart
 
         if (current) {
+          if (quickOffer !== null) window.history.replaceState(null, '', window.location.pathname)
           setHomepage(home)
           setCart(cartWithQuickOffer)
         }
       })
       .catch((requestError: unknown) => {
+        if (!current) return
         if (requestError instanceof ApiRequestError && requestError.status === 401) {
-          window.location.replace(`/login?redirect=${encodeURIComponent('/checkout')}`)
+          window.location.replace(`/login?redirect=${encodeURIComponent(returnPath)}`)
           return
         }
-        if (current) setError(requestError instanceof Error ? requestError.message : 'Checkout could not load.')
+        setError(requestError instanceof Error ? requestError.message : 'Checkout could not load.')
       })
 
     return () => { current = false }
-  }, [])
+  }, [retry])
 
   async function placeDemoOrder(): Promise<void> {
     setError('')
@@ -65,7 +70,13 @@ function CheckoutPage() {
       }
       setError(requestError instanceof Error ? requestError.message : 'Your simulated order could not be completed.')
       if (requestError instanceof ApiRequestError && requestError.status === 422) {
-        fetchCart().then(setCart).catch(() => undefined)
+        try {
+          setCart(await fetchCart())
+        } catch (refreshError) {
+          if (refreshError instanceof ApiRequestError && refreshError.status === 401) {
+            window.location.replace('/login?redirect=%2Fcheckout')
+          }
+        }
       }
     } finally {
       setIsSubmitting(false)
@@ -73,7 +84,16 @@ function CheckoutPage() {
   }
 
   if (error && !homepage) {
-    return <main className="state-page"><div className="state-card"><p className="section-kicker">SECURE CHECKOUT</p><h1>Checkout could not load.</h1><p>{error}</p><a className="cart-continue" href="/cart">Return to cart</a></div></main>
+    return (
+      <main className="state-page">
+        <div className="state-card">
+          <h1>Checkout could not load</h1>
+          <p role="alert">{error}</p>
+          <button className="retry-button" type="button" onClick={() => { setError(''); setRetry((count) => count + 1) }}>Try again</button>
+          <a className="cart-continue" href="/cart">Return to cart</a>
+        </div>
+      </main>
+    )
   }
 
   if (!homepage || !cart) {
@@ -98,7 +118,21 @@ function CheckoutPage() {
   }
 
   if (cart.data.length === 0) {
-    return <div className="store-shell"><SiteHeader announcement={homepage.announcement} categories={homepage.navigation.categories} platforms={homepage.navigation.platforms} /><main className="cart-content"><a className="back-to-store" href="/cart">← Return to your cart</a><section className="cart-empty"><span aria-hidden="true">▣</span><h2>Your cart is empty</h2><p>Add a game before checkout.</p><a className="cart-continue" href="/store">Browse games</a></section></main><SiteFooter /></div>
+    return (
+      <div className="store-shell">
+        <SiteHeader announcement={homepage.announcement} categories={homepage.navigation.categories} platforms={homepage.navigation.platforms} />
+        <main className="cart-content">
+          <a className="back-to-store" href="/cart">← Return to your cart</a>
+          {error && <p className="form-error cart-error" role="alert">{error}</p>}
+          <section className="cart-empty">
+            <h1>Your cart is empty</h1>
+            <p>Add a game before checkout.</p>
+            <a className="cart-continue" href="/store">Browse games</a>
+          </section>
+        </main>
+        <SiteFooter />
+      </div>
+    )
   }
 
   const unavailable = cart.data.some((item) => !item.is_available)
@@ -126,7 +160,7 @@ function CheckoutPage() {
             {totals.map(([currency, total]) => <div className="cart-total-line" key={currency}><span>Subtotal ({currency})</span><strong>{formatPrice(total, currency)}</strong></div>)}
             {totals.length > 1 && <p className="cart-delivery-note">Each currency is placed as its own order. Totals are not converted.</p>}
             <p className="cart-delivery-note">Digital delivery · No delivery fee</p>
-            {unavailable && <p className="cart-stock-warning">Some items have less stock than requested. Update your cart before continuing.</p>}
+            {unavailable && <p className="cart-stock-warning">Some items are unavailable in the requested quantity. Update your cart before continuing.</p>}
             {error && <p className="form-error" role="alert">{error}</p>}
             <button className="cart-checkout" disabled={isSubmitting || unavailable} onClick={placeDemoOrder} type="button">{isSubmitting ? 'PROCESSING…' : 'Place simulated order'}</button>
             <p className="simulated-payment-note">No card fields. This demo marks the order as paid and delivers sample keys.</p>

@@ -27,8 +27,8 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/cart', [CartController::class, 'index']);
     Route::post('/cart/items', [CartController::class, 'store']);
-    Route::patch('/cart/items/{item}', [CartController::class, 'update']);
-    Route::delete('/cart/items/{item}', [CartController::class, 'destroy']);
+    Route::patch('/cart/items/{item}', [CartController::class, 'update'])->whereNumber('item');
+    Route::delete('/cart/items/{item}', [CartController::class, 'destroy'])->whereNumber('item');
     Route::post('/checkout/simulate', [CheckoutController::class, 'simulate']);
     Route::get('/orders', [OrderController::class, 'index']);
     Route::get('/orders/{orderNumber}', [OrderController::class, 'show']);
